@@ -1,7 +1,109 @@
-function toggleDropdown(button) {
-    const dropdown = button.closest('.nav-dropdown');
-    dropdown.classList.toggle('open');
+/* ========================================
+   01. SIDEBAR MOBILE
+======================================== */
+
+function toggleSidebar() {
+
+    const sidebar = document.getElementById('sidebar');
+
+    if (!sidebar) return;
+
+    sidebar.classList.toggle('open');
+
+    document.body.classList.toggle(
+        'sidebar-open',
+        sidebar.classList.contains('open')
+    );
+
 }
+
+
+/* ========================================
+   02. CLOSE SIDEBAR
+======================================== */
+
+function closeSidebar() {
+
+    const sidebar = document.getElementById('sidebar');
+
+    if (!sidebar) return;
+
+    sidebar.classList.remove('open');
+
+    document.body.classList.remove('sidebar-open');
+
+}
+
+
+/* ========================================
+   03. DROPDOWN
+======================================== */
+
+function toggleDropdown(button) {
+
+    const dropdown = button.closest('.nav-dropdown');
+
+    if (!dropdown) return;
+
+    dropdown.classList.toggle('open');
+
+}
+
+
+/* ========================================
+   04. CLOSE SIDEBAR WHEN CLICK LINK
+======================================== */
+
+document.addEventListener('DOMContentLoaded', function () {
+
+    const sidebar = document.getElementById('sidebar');
+
+    if (!sidebar) return;
+
+    const links = sidebar.querySelectorAll(
+        'a.nav-link, a.dropdown-link'
+    );
+
+    links.forEach(function (link) {
+
+        link.addEventListener('click', function () {
+
+            if (window.innerWidth <= 700) {
+                closeSidebar();
+            }
+
+        });
+
+    });
+
+});
+
+
+/* ========================================
+   05. CLOSE SIDEBAR WITH ESCAPE
+======================================== */
+
+document.addEventListener('keydown', function (event) {
+
+    if (event.key === 'Escape') {
+        closeSidebar();
+    }
+
+});
+
+
+/* ========================================
+   06. RESET SIDEBAR WHEN RESIZE
+======================================== */
+
+window.addEventListener('resize', function () {
+
+    if (window.innerWidth > 700) {
+        closeSidebar();
+    }
+
+});
+
 
 function confirmDelete(event) {
     event.preventDefault();

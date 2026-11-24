@@ -1,26 +1,44 @@
 <?php
 
+// ========================================
+// 01. เริ่มต้น Session
+// ========================================
+
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
+
+// ========================================
+// 02. โหลดไฟล์กำหนดสิทธิ์
+// ========================================
+
 require_once __DIR__ . '/../config/permissions.php';
 
-// Role ปัจจุบัน
-$current_role = $_SESSION['role_code'] ?? '';
 
-// Username ปัจจุบัน
+// ========================================
+// 03. กำหนดข้อมูลผู้ใช้งานปัจจุบัน
+// ========================================
+
+$current_role = $_SESSION['role_code'] ?? '';
 $current_username = $_SESSION['username'] ?? '';
 
-// สิทธิ์ของผู้ใช้งาน
+
+// ========================================
+// 04. กำหนดสิทธิ์การเข้าถึง
+// ========================================
+
 $user_permissions = $permissions[$current_role] ?? [];
 
-// ฟังก์ชันตรวจสอบสิทธิ์
 $canAccess = static function ($page) use ($user_permissions) {
     return in_array($page, $user_permissions, true);
 };
 
-// ชื่อ Role ภาษาไทย
+
+// ========================================
+// 05. กำหนดชื่อ Role ภาษาไทย
+// ========================================
+
 $role_names = [
     'admin'       => 'ผู้ดูแลระบบ',
     'executive'   => 'ผู้บริหาร',
@@ -33,7 +51,11 @@ $role_names = [
 
 $role_name = $role_names[$current_role] ?? 'ผู้ใช้งาน';
 
-// ตรวจสอบว่ามีเมนูข้อมูลอ้างอิงที่เข้าถึงได้หรือไม่
+
+// ========================================
+// 06. ตรวจสอบสิทธิ์เมนูข้อมูลอ้างอิง
+// ========================================
+
 $reference_pages = [
     'employee',
     'position',
@@ -49,6 +71,7 @@ $reference_pages = [
 $show_reference = false;
 
 foreach ($reference_pages as $page) {
+
     if ($canAccess($page)) {
         $show_reference = true;
         break;
@@ -57,9 +80,18 @@ foreach ($reference_pages as $page) {
 
 ?>
 
+
+<!-- ========================================
+     07. โครงสร้าง Sidebar
+======================================== -->
+
 <div class="sidebar" id="sidebar">
 
-    <!-- Brand -->
+
+    <!-- ========================================
+         08. Brand / Logo
+    ======================================== -->
+
     <div class="brand">
 
         <div class="brand-icon">
@@ -73,13 +105,20 @@ foreach ($reference_pages as $page) {
 
     </div>
 
-    <!-- เมนูหลัก -->
+
+    <!-- ========================================
+         09. เมนูหลัก
+    ======================================== -->
 
     <div class="nav-label">เมนูหลัก</div>
 
     <nav class="nav">
 
-        <!-- Dashboard -->
+
+        <!-- ----------------------------------------
+             09.1 Dashboard
+        ---------------------------------------- -->
+
         <?php if ($canAccess('dashboard')): ?>
 
             <a href="index.php?page=dashboard" class="nav-link">
@@ -89,7 +128,10 @@ foreach ($reference_pages as $page) {
 
         <?php endif; ?>
 
-        <!-- การบริหารโครงการ -->
+
+        <!-- ----------------------------------------
+             09.2 การบริหารโครงการ
+        ---------------------------------------- -->
 
         <?php if (
             $canAccess('projects') ||
@@ -100,6 +142,7 @@ foreach ($reference_pages as $page) {
             <div class="nav-divider"></div>
 
             <div class="nav-label">การบริหารโครงการ</div>
+
 
             <!-- รายการคำของบประมาณ -->
             <?php if ($canAccess('projectview')): ?>
@@ -112,7 +155,7 @@ foreach ($reference_pages as $page) {
             <?php endif; ?>
 
 
-            <!-- คำของบประมาณ -->
+            <!-- จัดการคำของบประมาณ -->
             <?php if ($canAccess('projects')): ?>
 
                 <a href="index.php?page=projects" class="nav-link">
@@ -136,7 +179,9 @@ foreach ($reference_pages as $page) {
         <?php endif; ?>
 
 
-        <!-- การดำเนินงาน -->
+        <!-- ----------------------------------------
+             09.3 การดำเนินงาน
+        ---------------------------------------- -->
 
         <?php if (
             $canAccess('projectcommittee') ||
@@ -220,7 +265,9 @@ foreach ($reference_pages as $page) {
         <?php endif; ?>
 
 
-        <!-- ข้อมูลและระบบ -->
+        <!-- ----------------------------------------
+             09.4 ข้อมูลอ้างอิงและระบบ
+        ---------------------------------------- -->
 
         <?php if ($show_reference): ?>
 
@@ -228,9 +275,12 @@ foreach ($reference_pages as $page) {
 
             <div class="nav-label">ข้อมูลและระบบ</div>
 
+
+            <!-- Dropdown ข้อมูลอ้างอิง -->
             <div class="nav-dropdown">
 
-                <button type="button"
+                <button
+                    type="button"
                     class="nav-link dropdown-toggle-custom"
                     onclick="toggleDropdown(this)">
 
@@ -244,6 +294,7 @@ foreach ($reference_pages as $page) {
 
 
                 <div class="dropdown-menu-custom">
+
 
                     <!-- บุคลากร -->
                     <?php if ($canAccess('employee')): ?>
@@ -266,6 +317,7 @@ foreach ($reference_pages as $page) {
 
                     <?php endif; ?>
 
+
                     <!-- กลุ่มผู้รับผิดชอบโครงการ -->
                     <?php if ($canAccess('respgroup')): ?>
 
@@ -286,6 +338,7 @@ foreach ($reference_pages as $page) {
                         </a>
 
                     <?php endif; ?>
+
 
                     <!-- วิธีดำเนินการ -->
                     <?php if ($canAccess('imple')): ?>
@@ -320,7 +373,14 @@ foreach ($reference_pages as $page) {
                     <?php endif; ?>
 
                 </div>
+
             </div>
+
+
+            <!-- ----------------------------------------
+                 09.5 ข้อมูลเพิ่มเติม
+            ---------------------------------------- -->
+
 
             <!-- กลุ่มโครงการ -->
             <?php if ($canAccess('projectgroups')): ?>
@@ -343,39 +403,68 @@ foreach ($reference_pages as $page) {
 
             <?php endif; ?>
 
-            <!-- กลุ่มโครงการ -->
+
+            <!-- ผู้ใช้งาน -->
             <?php if ($canAccess('user')): ?>
 
                 <a href="index.php?page=user" class="nav-link">
-                    <i class="bi bi-person  "></i>
+                    <i class="bi bi-person"></i>
                     <span>ผู้ใช้งาน</span>
                 </a>
 
             <?php endif; ?>
-
 
         <?php endif; ?>
 
     </nav>
 
 
-    <!-- User Footer -->
+    <!-- ========================================
+         10. ข้อมูลผู้ใช้งานด้านล่าง Sidebar
+    ======================================== -->
 
     <div class="sidebar-bottom">
 
         <div class="user-info">
+
+
+            <!-- User Avatar -->
             <div class="user-avatar">
-                <?= htmlspecialchars(strtoupper(substr($current_username, 0, 2))) ?>
+
+                <?= htmlspecialchars(
+                    strtoupper(substr($current_username, 0, 2)),
+                    ENT_QUOTES,
+                    'UTF-8'
+                ) ?>
+
             </div>
 
+
+            <!-- User Detail -->
             <div class="user-detail">
-                <strong><?= htmlspecialchars($current_username) ?></strong>
-                <small><?= htmlspecialchars($role_name) ?></small>
+
+                <strong>
+                    <?= htmlspecialchars(
+                        $current_username,
+                        ENT_QUOTES,
+                        'UTF-8'
+                    ) ?>
+                </strong>
+
+                <small>
+                    <?= htmlspecialchars(
+                        $role_name,
+                        ENT_QUOTES,
+                        'UTF-8'
+                    ) ?>
+                </small>
+
             </div>
 
         </div>
 
 
+        <!-- System Status -->
         <div class="system-status">
 
             <span class="status-dot"></span>
