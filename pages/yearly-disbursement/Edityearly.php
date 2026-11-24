@@ -1,0 +1,363 @@
+<?php
+
+$disbursement_id = $_GET['id'] ?? '';
+
+
+// ดึงข้อมูลการเบิกจ่าย
+$stmt = $conn->prepare("
+    SELECT *
+    FROM yearly_disbursements
+    WHERE disbursement_id = :disbursement_id
+");
+
+$stmt->execute([
+    ':disbursement_id' => $disbursement_id
+]);
+
+$disbursement = $stmt->fetch(PDO::FETCH_ASSOC);
+
+
+// ตรวจสอบว่าพบข้อมูลหรือไม่
+if (!$disbursement) {
+    echo "<div class='alert-error'>ไม่พบข้อมูลการเบิกจ่าย</div>";
+    return;
+}
+
+
+// ดึงข้อมูลสัญญา
+$stmt = $conn->prepare("
+    SELECT
+        c.contract_no,
+        c.project_id,
+        p.project_name
+    FROM contracts c
+    LEFT JOIN projects p
+        ON c.project_id = p.project_id
+    ORDER BY c.contract_no ASC
+");
+
+$stmt->execute();
+
+$contracts = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+// ดึงข้อมูลไตรมาส
+$stmt = $conn->prepare("
+    SELECT quarter_id, quarter_name
+    FROM quarters
+    ORDER BY quarter_id ASC
+");
+
+$stmt->execute();
+
+$quarters = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+?>
+
+<section class="group-page">
+
+    <div class="page-header">
+        <div>
+            <h2>แก้ไขข้อมูลเบิกจ่าย</h2>
+            <p>แก้ไขข้อมูลการเบิกจ่ายงบประมาณของโครงการ</p>
+        </div>
+
+        <div class="page-breadcrumb">
+            ข้อมูลโครงการ / เบิกจ่าย / แก้ไข
+        </div>
+    </div>
+
+    <div class="card group-form-card">
+
+        <div class="section-heading">
+            <div>
+                <h3>ข้อมูลการเบิกจ่าย</h3>
+                <p>แก้ไขรายละเอียดการเบิกจ่ายที่ต้องการ</p>
+            </div>
+        </div>
+
+        <form action="actions/yearly-disbursement/update.php" method="POST">
+
+            <input
+                type="hidden"
+                name="disbursement_id"
+                value="<?= htmlspecialchars($disbursement['disbursement_id']) ?>">
+
+            <div class="form-grid">
+
+                <!-- รหัสรายการ -->
+                <div class="form-group">
+                    <label>รหัสรายการเบิกจ่าย</label>
+
+                    <input
+                        type="text"
+                        value="<?= htmlspecialchars($disbursement['disbursement_id']) ?>"
+                        disabled>
+                </div>
+
+                <!-- เลขที่สัญญา -->
+                <div class="form-group">
+                    <label>เลขที่สัญญา</label>
+
+                    <select name="contract_no" id="contract_no" required>
+
+                        <option value="">-- เลือกเลขที่สัญญา --</option>
+
+                        <?php foreach ($contracts as $contract): ?>
+
+                            <option
+                                value="<?= htmlspecialchars($contract['contract_no']) ?>"
+                                data-project="<?= htmlspecialchars($contract['project_id']) ?>"
+                                <?= $disbursement['contract_no'] == $contract['contract_no'] ? 'selected' : '' ?>>
+
+                                <?= htmlspecialchars($contract['contract_no']) ?>
+
+                            </option>
+
+                        <?php endforeach; ?>
+
+                    </select>
+                </div>
+
+                <!-- รหัสโครงการ -->
+                <div class="form-group">
+                    <label>รหัสโครงการ</label>
+
+                    <input
+                        type="text"
+                        id="project_id"
+                        name="project_id"
+                        value="<?= htmlspecialchars($disbursement['project_id']) ?>"
+                        readonly
+                        required>
+                </div>
+
+                <!-- ปีงบประมาณ -->
+                <div class="form-group">
+                    <label>ปีงบประมาณที่เบิกจ่าย</label>
+
+                    <input
+                        type="number"
+                        name="payout_year"
+                        required
+                        value="<?= htmlspecialchars($disbursement['payout_year']) ?>">
+                </div>
+
+                <!-- รอบรายจ่าย -->
+                <div class="form-group">
+                    <label>รอบรายจ่ายงบประจำปี</label>
+
+                    <input
+                        type="number"
+                        name="annual_expense_round"
+                        min="1"
+                        value="<?= htmlspecialchars($disbursement['annual_expense_round'] ?? '') ?>">
+                </div>
+
+                <!-- งวดที่ -->
+                <div class="form-group">
+                    <label>งวดที่</label>
+
+                    <input
+                        type="number"
+                        name="period_no"
+                        min="1"
+                        required
+                        value="<?= htmlspecialchars($disbursement['period_no']) ?>">
+                </div>
+
+                <!-- เดือน -->
+                <div class="form-group">
+                    <label>เดือนที่เบิกจ่าย</label>
+
+                    <input
+                        type="number"
+                        name="month"
+                        min="1"
+                        max="12"
+                        value="<?= htmlspecialchars($disbursement['month'] ?? '') ?>">
+                </div>
+
+                <!-- ปี -->
+                <div class="form-group">
+                    <label>ปี พ.ศ./ค.ศ.</label>
+
+                    <input
+                        type="number"
+                        name="year"
+                        value="<?= htmlspecialchars($disbursement['year'] ?? '') ?>">
+                </div>
+
+                <!-- ไตรมาส -->
+                <div class="form-group">
+                    <label>ไตรมาส</label>
+
+                    <select name="quarter_id" required>
+
+                        <option value="">-- เลือกไตรมาส --</option>
+
+                        <?php foreach ($quarters as $quarter): ?>
+
+                            <option
+                                value="<?= htmlspecialchars($quarter['quarter_id']) ?>"
+                                <?= (string)$disbursement['quarter_id'] === (string)$quarter['quarter_id'] ? 'selected' : '' ?>>
+
+                                <?= htmlspecialchars($quarter['quarter_name']) ?>
+
+                            </option>
+
+                        <?php endforeach; ?>
+
+                    </select>
+                </div>
+
+                <!-- วงเงินตามแผน -->
+                <div class="form-group">
+                    <label>วงเงินตามแผนงวดงาน (บาท)</label>
+
+                    <input
+                        type="number"
+                        name="plan_amount"
+                        step="0.01"
+                        min="0"
+                        value="<?= htmlspecialchars($disbursement['plan_amount'] ?? '') ?>">
+                </div>
+
+                <!-- วงเงินเบิกจ่ายจริง -->
+                <div class="form-group">
+                    <label>วงเงินที่เบิกจ่ายจริงตามผลงาน (บาท)</label>
+
+                    <input
+                        type="number"
+                        name="actual_amount"
+                        step="0.01"
+                        min="0"
+                        value="<?= htmlspecialchars($disbursement['actual_amount'] ?? '') ?>">
+                </div>
+
+                <!-- กรอบงบประมาณ -->
+                <div class="form-group">
+                    <label>กรอบงบประมาณของปีนั้นๆ (บาท)</label>
+
+                    <input
+                        type="number"
+                        name="yearly_budget"
+                        step="0.01"
+                        min="0"
+                        value="<?= htmlspecialchars($disbursement['yearly_budget'] ?? '') ?>">
+                </div>
+
+                <!-- วันที่ต้องเบิกจ่าย -->
+                <div class="form-group">
+                    <label>วันที่ต้องส่งมอบ/เบิกจ่ายตามสัญญา</label>
+
+                    <input
+                        type="date"
+                        name="contract_disbursement_date"
+                        value="<?= htmlspecialchars($disbursement['contract_disbursement_date'] ?? '') ?>">
+                </div>
+
+                <!-- วันที่ส่งเอกสาร -->
+                <div class="form-group">
+                    <label>วันส่งเอกสารขอเบิกเงินจริง</label>
+
+                    <input
+                        type="date"
+                        name="payment_submission_date"
+                        value="<?= htmlspecialchars($disbursement['payment_submission_date'] ?? '') ?>">
+                </div>
+
+                <!-- เป็นไปตามงวดงาน -->
+                <div class="form-group">
+                    <label>เป็นไปตามงวดงานหรือไม่</label>
+
+                    <select name="is_on_schedule">
+
+                        <option value="">-- เลือกสถานะ --</option>
+
+                        <option
+                            value="1"
+                            <?= (string)$disbursement['is_on_schedule'] === '1' ? 'selected' : '' ?>>
+                            เป็นไปตามงวดงาน
+                        </option>
+
+                        <option
+                            value="0"
+                            <?= (string)$disbursement['is_on_schedule'] === '0' ? 'selected' : '' ?>>
+                            ไม่เป็นไปตามงวดงาน
+                        </option>
+
+                    </select>
+                </div>
+
+                <!-- สถานะตรวจรับ -->
+                <div class="form-group">
+                    <label>สถานะการตรวจรับ</label>
+
+                    <select name="inspection_status">
+
+                        <option value="">-- เลือกสถานะ --</option>
+
+                        <option
+                            value="อยู่ระหว่างการตรวจรับ"
+                            <?= $disbursement['inspection_status'] == 'อยู่ระหว่างการตรวจรับ' ? 'selected' : '' ?>>
+                            อยู่ระหว่างการตรวจรับ
+                        </option>
+
+                        <option
+                            value="ผ่านการตรวจรับ"
+                            <?= $disbursement['inspection_status'] == 'ผ่านการตรวจรับ' ? 'selected' : '' ?>>
+                            ผ่านการตรวจรับ
+                        </option>
+
+                        <option
+                            value="ไม่ผ่านการตรวจรับ"
+                            <?= $disbursement['inspection_status'] == 'ไม่ผ่านการตรวจรับ' ? 'selected' : '' ?>>
+                            ไม่ผ่านการตรวจรับ
+                        </option>
+
+                    </select>
+                </div>
+
+                <!-- หมายเหตุ -->
+                <div class="form-group">
+                    <label>หมายเหตุ</label>
+
+                    <textarea
+                        name="notes"
+                        rows="4"><?= htmlspecialchars($disbursement['notes'] ?? '') ?></textarea>
+                </div>
+
+            </div>
+
+            <div class="form-actions">
+
+                <a href="index.php?page=yearly" class="btn btn-reset">
+                    ยกเลิก
+                </a>
+
+                <button
+                    type="submit"
+                    name="update_disbursement"
+                    class="btn-save">
+                    บันทึกการแก้ไข
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</section>
+
+<script>
+    // เลือกสัญญาแล้วแสดงรหัสโครงการ
+    document.getElementById('contract_no').addEventListener('change', function() {
+
+        const selectedOption = this.options[this.selectedIndex];
+
+        document.getElementById('project_id').value =
+            selectedOption.dataset.project || '';
+
+    });
+</script>
