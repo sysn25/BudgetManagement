@@ -1,0 +1,88 @@
+<section class="group-page">
+
+    <div class="page-header">
+        <div>
+            <h2>เพิ่มข้อมูลผู้ประกอบการ</h2>
+            <p>เพิ่มข้อมูลพื้นฐานของผู้ประกอบการในระบบ</p>
+        </div>
+
+        <div class="page-breadcrumb">
+            ข้อมูลพื้นฐาน / ผู้ประกอบการ / เพิ่ม
+        </div>
+    </div>
+
+    <div class="card group-form-card">
+
+        <div class="section-heading">
+            <div>
+                <h3>ข้อมูลผู้ประกอบการ</h3>
+                <p>กรอกรหัสและข้อมูลผู้ประกอบการที่ต้องการเพิ่ม</p>
+            </div>
+        </div>
+
+        <form action="actions/company/insert.php" method="POST">
+
+            <div class="form-grid">
+
+                <div class="form-group">
+                    <label>รหัสผู้ประกอบการ / เลขประจำตัวผู้เสียภาษี</label>
+                    <input
+                        type="text"
+                        name="company_id"
+                        maxlength="50"
+                        placeholder="กรอกรหัสผู้ประกอบการ"
+                        required>
+                </div>
+
+                <div class="form-group">
+                    <label>ชื่อผู้ประกอบการ / นิติบุคคล</label>
+                    <input
+                        type="text"
+                        name="company_name"
+                        maxlength="255"
+                        placeholder="กรอกชื่อผู้ประกอบการ"
+                        required>
+                </div>
+
+                <div class="form-group">
+                    <label>เบอร์โทรศัพท์</label>
+                    <input
+                        type="text"
+                        name="contact_phone"
+                        maxlength="50"
+                        placeholder="กรอกเบอร์โทรศัพท์">
+                </div>
+
+                <div class="form-group">
+                    <label>ที่อยู่</label>
+                    <textarea
+                        name="address"
+                        placeholder="กรอกที่อยู่"></textarea>
+                </div>
+
+            </div>
+
+            <div class="form-actions">
+
+                <a href="index.php?page=company" class="btn btn-reset">
+                    ยกเลิก
+                </a>
+
+                <button type="reset" class="btn-reset">
+                    ล้างข้อมูล
+                </button>
+
+                <button
+                    type="submit"
+                    name="save_company"
+                    class="btn-save">
+                    + เพิ่มผู้ประกอบการ
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</section>
