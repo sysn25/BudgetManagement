@@ -1,6 +1,8 @@
 <?php
 
-session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 require_once __DIR__ . '/../config/condb.php';
 
 ?>
@@ -79,10 +81,16 @@ require_once __DIR__ . '/../config/condb.php';
 
             </form>
 
-            <!-- <div class="login-link">
-                มีบัญชีอยู่แล้ว?
-                <a href="../auth/login.php"></a>
-            </div> -->
+            <div class="login-link">
+
+                ยังไม่มีบัญชี?
+
+                <a href="../auth/signup.php">
+                    สมัครสมาชิก
+                </a>
+
+            </div>
+
 
         </div>
 

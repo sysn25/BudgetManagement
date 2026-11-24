@@ -1,3 +1,8 @@
+
+/* ========================================
+   01. ROOT & RESET
+======================================== */
+
 :root {
   --navy: #12365a;
   --navy2: #0b2947;
@@ -19,6 +24,11 @@
   box-sizing: border-box;
 }
 
+
+/* ========================================
+   02. GLOBAL
+======================================== */
+
 body {
   margin: 0;
   background: var(--bg);
@@ -39,8 +49,25 @@ textarea {
   min-height: 100vh;
 }
 
+
 /* ========================================
-   SIDEBAR
+   03. MAIN LAYOUT
+======================================== */
+
+.main {
+  margin-left: 258px;
+  min-height: 100vh;
+}
+
+.content {
+  padding: 27px 30px 40px;
+  max-width: 1600px;
+  margin: auto;
+}
+
+
+/* ========================================
+   04. SIDEBAR
 ======================================== */
 
 .sidebar {
@@ -264,14 +291,10 @@ textarea {
   color: #d9b96f;
 }
 
-/* ========================================
-   MAIN CONTENT
-======================================== */
 
-.main {
-  margin-left: 258px;
-  min-height: 100vh;
-}
+/* ========================================
+   05. TOPBAR
+======================================== */
 
 .topbar {
   height: 70px;
@@ -333,14 +356,9 @@ textarea {
   font-size: 11px;
 }
 
-.content {
-  padding: 27px 30px 40px;
-  max-width: 1600px;
-  margin: auto;
-}
 
 /* ========================================
-   PAGE HEADER
+   06. PAGE HEADER
 ======================================== */
 
 .page-head {
@@ -370,33 +388,10 @@ textarea {
   font-size: 13px;
 }
 
-/* BUTTON */
 
-.btn {
-  border: 0;
-  border-radius: 7px;
-  padding: 9px 14px;
-  background: var(--navy);
-  color: #fff;
-  cursor: pointer;
-  font-weight: 500;
-}
-
-.btn:hover {
-  background: var(--blue);
-}
-
-.btn-outline {
-  background: #fff;
-  border: 1px solid #cfd9e4;
-  color: var(--navy);
-}
-
-.btn-outline:hover {
-  background: #f4f7fa;
-}
-
-/* NOTICE */
+/* ========================================
+   07. NOTICE
+======================================== */
 
 .notice {
   background: #fff9eb;
@@ -408,8 +403,9 @@ textarea {
   font-size: 12px;
 }
 
+
 /* ========================================
-   DASHBOARD KPI
+   08. DASHBOARD KPI
 ======================================== */
 
 .kpis {
@@ -482,8 +478,9 @@ textarea {
   font-weight: 600;
 }
 
+
 /* ========================================
-   DASHBOARD GRID
+   09. DASHBOARD GRID
 ======================================== */
 
 .grid-main {
@@ -548,7 +545,10 @@ textarea {
   height: 100%;
 }
 
-/* STATUS LIST */
+
+/* ========================================
+   10. STATUS LIST
+======================================== */
 
 .status-list {
   display: flex;
@@ -604,7 +604,10 @@ textarea {
   font-variant-numeric: tabular-nums;
 }
 
-/* PROCESS */
+
+/* ========================================
+   11. PROCESS
+======================================== */
 
 .process-panel {
   padding: 18px 19px;
@@ -667,8 +670,9 @@ textarea {
   margin-right: 5px;
 }
 
+
 /* ========================================
-   TABLE STYLE (ใช้ร่วมกันทั้งระบบ)
+   12. TABLE
 ======================================== */
 
 .table-panel {
@@ -739,7 +743,10 @@ tbody tr:hover {
   font-weight: 600;
 }
 
-/* PILL */
+
+/* ========================================
+   13. BADGE & PILL
+======================================== */
 
 .pill {
   display: inline-block;
@@ -770,21 +777,188 @@ tbody tr:hover {
   color: #667788;
 }
 
-/* FOOTER */
-
-.footer {
-  padding: 20px 0 0;
-  text-align: center;
-  color: #98a6b5;
-  font-size: 10px;
-}
-
-.mobile-toggle {
-  display: none;
-}
 
 /* ========================================
-   PROJECT GROUP - COMMON STYLE
+   14. BUTTON
+======================================== */
+
+/* ปุ่มดูรายละเอียด */
+
+.btn-view {
+  display: inline-block;
+  padding: 7px 12px;
+  border: none;
+  border-radius: 6px;
+  background: #e8f1ff;
+  color: #2563a6;
+  cursor: pointer;
+  font-size: 13px;
+  margin-bottom: 5px;
+}
+
+.btn-view:hover {
+  background: #d5e6ff;
+}
+
+/* ปุ่มทั่วไปในหน้า Group */
+
+.group-page .btn-reset,
+.group-page .btn-save {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  text-decoration: none;
+  border: none;
+  border-radius: 7px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  transition: 0.2s;
+}
+
+/* CANCEL BUTTON */
+
+.group-page .btn-reset {
+  min-width: 100px;
+  height: 38px;
+  padding: 0 15px;
+  background: #edf0f3;
+  color: #586777;
+}
+
+.group-page .btn-reset:hover {
+  background: #dfe4e9;
+  color: #26384a;
+}
+
+/* SAVE BUTTON */
+
+.group-page .btn-save {
+  min-width: 145px;
+  height: 38px;
+  padding: 0 17px;
+  background: #102d49;
+  color: #ffffff;
+}
+
+.group-page .btn-save:hover {
+  background: #1b4266;
+  color: #ffffff;
+}
+
+/* TABLE BUTTONS */
+
+.group-page .btn-edit,
+.group-page .btn-delete {
+  width: 65px;
+  height: 34px;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 600;
+  transition: 0.2s;
+  margin-right: 5px;
+  border-radius: 7px;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  text-decoration: none;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  margin-bottom: 5px;
+}
+
+/* ปุ่มแก้ไข */
+
+.group-page .btn-edit {
+  background: #f8f3e7;
+  color: #9a7938;
+}
+
+.group-page .btn-edit:hover {
+  background: #eadcb8;
+  color: #765a25;
+}
+
+/* ปุ่มลบ */
+
+.group-page .btn-delete {
+  background: #fff0f0;
+  color: #c45c5c;
+}
+
+.group-page .btn-delete:hover {
+  background: #f9dddd;
+  color: #a83f3f;
+}
+
+
+/* ========================================
+   15. FORM
+======================================== */
+
+.group-page .form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.group-page .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.group-page .form-group label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #34495e;
+}
+
+.group-page .form-group input,
+.group-page .form-group select,
+.group-page .form-group textarea {
+  width: 100%;
+  height: 44px;
+  padding: 0 13px;
+  border: 1px solid #dce3eb;
+  border-radius: 7px;
+  outline: none;
+  background: #ffffff;
+  color: #26384a;
+  font-size: 14px;
+  transition: 0.2s;
+}
+
+.group-page .form-group select:focus {
+  border-color: #b7954e;
+  box-shadow: 0 0 0 3px rgba(217, 185, 111, 0.15);
+}
+
+.group-page .form-group input::placeholder {
+  color: #b2bbc5;
+}
+
+.group-page .form-group textarea::placeholder {
+  color: #b2bbc5;
+  padding-top: 10px;
+}
+
+.group-page .form-group input:focus {
+  border-color: #b7954e;
+  box-shadow: 0 0 0 3px rgba(217, 185, 111, 0.15);
+}
+
+.group-page .form-group input[readonly] {
+  background: #f3f5f7;
+  color: #788695;
+  cursor: not-allowed;
+}
+
+
+/* ========================================
+   16. PROJECT GROUP
 ======================================== */
 
 .group-page {
@@ -909,64 +1083,6 @@ tbody tr:hover {
   margin-bottom: 24px;
 }
 
-.group-page .form-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 22px;
-}
-
-.group-page .form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-}
-
-.group-page .form-group label {
-  font-size: 14px;
-  font-weight: 600;
-  color: #34495e;
-}
-
-.group-page .form-group input,
-.group-page .form-group select,
-.group-page .form-group textarea {
-  width: 100%;
-  height: 44px;
-  padding: 0 13px;
-  border: 1px solid #dce3eb;
-  border-radius: 7px;
-  outline: none;
-  background: #ffffff;
-  color: #26384a;
-  font-size: 14px;
-  transition: 0.2s;
-}
-
-.group-page .form-group select:focus {
-  border-color: #b7954e;
-  box-shadow: 0 0 0 3px rgba(217, 185, 111, 0.15);
-}
-
-.group-page .form-group input::placeholder {
-  color: #b2bbc5;
-}
-
-.group-page .form-group textarea::placeholder {
-  color: #b2bbc5;
-  padding-top: 10px;
-}
-
-.group-page .form-group input:focus {
-  border-color: #b7954e;
-  box-shadow: 0 0 0 3px rgba(217, 185, 111, 0.15);
-}
-
-.group-page .form-group input[readonly] {
-  background: #f3f5f7;
-  color: #788695;
-  cursor: not-allowed;
-}
-
 /* FORM ACTIONS */
 
 .group-page .form-actions {
@@ -974,54 +1090,7 @@ tbody tr:hover {
   justify-content: flex-end;
   align-items: center;
   gap: 10px;
-  margin-top: 26px;
-  padding-top: 20px;
-  border-top: 1px solid #edf0f3;
-}
-
-.group-page .btn-reset,
-.group-page .btn-save {
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  text-decoration: none;
-  border: none;
-  border-radius: 7px;
-  cursor: pointer;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  transition: 0.2s;
-}
-
-/* CANCEL BUTTON */
-
-.group-page .btn-reset {
-  min-width: 100px;
-  height: 38px;
-  padding: 0 15px;
-  background: #edf0f3;
-  color: #586777;
-}
-
-.group-page .btn-reset:hover {
-  background: #dfe4e9;
-  color: #26384a;
-}
-
-/* SAVE BUTTON */
-
-.group-page .btn-save {
-  min-width: 145px;
-  height: 38px;
-  padding: 0 17px;
-  background: #102d49;
-  color: #ffffff;
-}
-
-.group-page .btn-save:hover {
-  background: #1b4266;
-  color: #ffffff;
+  margin-top: 15px;
 }
 
 /* TABLE CARD */
@@ -1046,52 +1115,275 @@ tbody tr:hover {
   color: #9aa5b1 !important;
 }
 
-/* TABLE BUTTONS */
 
-.group-page .btn-edit,
-.group-page .btn-delete {
-  width: 65px;
-  height: 34px;
-  padding: 0;
-  font-size: 13px;
-  font-weight: 600;
-  transition: 0.2s;
-  margin-right: 5px;
-  border-radius: 7px;
-  display: inline-flex;
+/* ========================================
+   17. PAGINATION
+======================================== */
+
+.pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px 20px;
+  border-top: 1px solid #eee;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.pagination-info {
+  font-size: 14px;
+  color: #666;
+}
+
+.pagination-buttons {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.page-btn {
+  display: flex;
   justify-content: center;
   align-items: center;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  color: #333;
   text-decoration: none;
+  font-size: 14px;
+  transition: 0.2s;
+}
+
+.page-btn:hover {
+  background: #f1f5f9;
+  border-color: #999;
+}
+
+.page-btn.active {
+  background: #07575B;
+  color: white;
+  border-color: #07575B;
+}
+
+.page-btn.disabled {
+  pointer-events: none;
+  opacity: 0.4;
+}
+
+
+/* ========================================
+   18. MODAL & POPUP
+======================================== */
+
+/* POPUP PROCUREMENT */
+
+.procurement-modal,
+.disbursement-modal,
+.contract-modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(0, 0, 0, 0.55);
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+
+/* POPUP SHOW */
+
+.procurement-modal.show,
+.disbursement-modal.show,
+.contract-modal.show {
+  display: flex;
+}
+
+/* POPUP CONTENT */
+
+.procurement-modal-content,
+.disbursement-modal-content,
+.contract-modal-content {
+  background: #fff;
+  width: 100%;
+  max-height: 85vh;
+  overflow-y: auto;
+  border-radius: 12px;
+  padding: 24px;
+  position: relative;
+  box-shadow: 0 10px 35px rgba(0, 0, 0, 0.2);
+}
+
+.procurement-modal-content {
+  max-width: 850px;
+}
+
+.disbursement-modal-content {
+  max-width: 900px;
+}
+
+.contract-modal-content {
+  max-width: 850px;
+}
+
+/* POPUP HEADER */
+
+.procurement-modal-header,
+.disbursement-modal-header,
+.contract-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #eee;
+  padding-bottom: 15px;
+  margin-bottom: 20px;
+}
+
+.procurement-modal-header h3,
+.disbursement-modal-header h3,
+.contract-modal-header h3 {
+  margin: 0;
+  font-size: 20px;
+}
+
+/* POPUP CLOSE */
+
+.procurement-modal-close,
+.disbursement-modal-close,
+.contract-modal-close {
   border: none;
+  background: transparent;
+  font-size: 28px;
   cursor: pointer;
-  font-family: inherit;
+  color: #666;
 }
 
-/* ปุ่มแก้ไข */
-.group-page .btn-edit {
-  background: #f8f3e7;
-  color: #9a7938;
+/* DETAIL SECTION */
+
+.procurement-detail-section,
+.disbursement-detail-section,
+.contract-detail-section {
+  margin-bottom: 22px;
 }
 
-.group-page .btn-edit:hover {
-  background: #eadcb8;
-  color: #765a25;
+.procurement-detail-section h4,
+.disbursement-detail-section h4,
+.contract-detail-section h4 {
+  font-size: 16px;
+  color: #07575B;
+  border-left: 4px solid #07575B;
+  padding-left: 10px;
+  margin-bottom: 12px;
 }
 
-/* ปุ่มลบ */
-.group-page .btn-delete {
-  background: #fff0f0;
-  color: #c45c5c;
+/* DETAIL GRID */
+
+.procurement-detail-grid,
+.disbursement-detail-grid,
+.contract-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
 }
 
-.group-page .btn-delete:hover {
-  background: #f9dddd;
-  color: #a83f3f;
+/* DETAIL ITEM */
+
+.procurement-detail-item,
+.disbursement-detail-item,
+.contract-detail-item {
+  background: #f8fafc;
+  border-radius: 7px;
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+
+.procurement-detail-item.full,
+.disbursement-detail-item.full,
+.contract-detail-item.full {
+  grid-column: 1 / -1;
+}
+
+/* DETAIL LABEL */
+
+.procurement-detail-label,
+.disbursement-detail-label,
+.contract-detail-label {
+  display: block;
+  font-size: 12px;
+  color: #777;
+  margin-bottom: 5px;
+}
+
+/* DETAIL VALUE */
+
+.procurement-detail-value,
+.disbursement-detail-value,
+.contract-detail-value {
+  display: block;
+  font-size: 14px;
+  color: #222;
+  white-space: normal;
 }
 
 /* ========================================
-   RESPONSIVE
+   19. SCHEDULE STATUS
 ======================================== */
+
+.schedule-status {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* เป็นไปตามงวดงาน */
+
+/* .status-success {
+  color: #198754;
+  background: #d1e7dd;
+} */
+
+/* ไม่เป็นไปตามงวดงาน / เกินกำหนด */
+
+/* .status-danger {
+  color: #dc3545;
+  background: #f8d7da;
+} */
+
+/* อยู่ระหว่างดำเนินการ */
+
+/* .status-warning {
+  color: #856404;
+  background: #fff3cd;
+} */
+
+
+/* ========================================
+   20. FOOTER
+======================================== */
+
+.footer {
+  padding: 20px 0 0;
+  text-align: center;
+  color: #98a6b5;
+  font-size: 10px;
+}
+
+
+/* ========================================
+   21. RESPONSIVE
+======================================== */
+
+/* MOBILE TOGGLE */
+
+.mobile-toggle {
+  display: none;
+}
+
+/* TABLET */
 
 @media (max-width: 1100px) {
 
@@ -1119,6 +1411,8 @@ tbody tr:hover {
     grid-template-columns: 1fr;
   }
 }
+
+/* MOBILE */
 
 @media (max-width: 768px) {
 
@@ -1148,7 +1442,18 @@ tbody tr:hover {
   .group-page .form-actions {
     flex-wrap: wrap;
   }
+
+  .pagination {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .pagination-buttons {
+    flex-wrap: wrap;
+  }
 }
+
+/* SMALL MOBILE */
 
 @media (max-width: 700px) {
 
@@ -1232,6 +1537,25 @@ tbody tr:hover {
   }
 }
 
+/* SMALL SCREEN */
+
+@media (max-width: 600px) {
+
+  .procurement-detail-grid,
+  .disbursement-detail-grid,
+  .contract-detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .procurement-modal-content,
+  .disbursement-modal-content,
+  .contract-modal-content {
+    padding: 16px;
+  }
+}
+
+/* EXTRA SMALL MOBILE */
+
 @media (max-width: 480px) {
 
   .group-page .group-summary {
@@ -1242,91 +1566,11 @@ tbody tr:hover {
     font-size: 27px;
   }
 
-  .group-page .form-actions>* {
+  .group-page .form-actions > * {
     flex: 1;
   }
 
   .group-page .section-heading {
     align-items: flex-start;
   }
-}
-
-
-/* =====================================
-   Pagination
-===================================== */
-
-.pagination {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-
-  padding: 18px 20px;
-
-  border-top: 1px solid #eee;
-
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.pagination-info {
-  font-size: 14px;
-  color: #666;
-}
-
-.pagination-buttons {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.page-btn {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-
-  min-width: 34px;
-  height: 34px;
-
-  padding: 0 10px;
-
-  border: 1px solid #ddd;
-  border-radius: 6px;
-
-  color: #333;
-  text-decoration: none;
-  font-size: 14px;
-
-  transition: 0.2s;
-}
-
-.page-btn:hover {
-  background: #f1f5f9;
-  border-color: #999;
-}
-
-.page-btn.active {
-  background: #07575B;
-  color: white;
-  border-color: #07575B;
-}
-
-.page-btn.disabled {
-  pointer-events: none;
-  opacity: 0.4;
-}
-
-
-/* Responsive */
-@media (max-width: 768px) {
-
-  .pagination {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .pagination-buttons {
-    flex-wrap: wrap;
-  }
-
 }

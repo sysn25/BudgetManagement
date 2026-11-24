@@ -25,7 +25,6 @@ if (!function_exists('paginationUrl')) {
 
         return '?' . http_build_query($params);
     }
-
 }
 
 ?>
@@ -43,12 +42,12 @@ if (!function_exists('paginationUrl')) {
         <div class="pagination-buttons">
 
             <a href="<?= htmlspecialchars(paginationUrl(1)) ?>"
-               class="page-btn <?= $currentPage == 1 ? 'disabled' : '' ?>">
+                class="page-btn <?= $currentPage == 1 ? 'disabled' : '' ?>">
                 «
             </a>
 
             <a href="<?= htmlspecialchars(paginationUrl(max(1, $currentPage - 1))) ?>"
-               class="page-btn <?= $currentPage == 1 ? 'disabled' : '' ?>">
+                class="page-btn <?= $currentPage == 1 ? 'disabled' : '' ?>">
                 ‹
             </a>
 
@@ -62,19 +61,19 @@ if (!function_exists('paginationUrl')) {
             ?>
 
                 <a href="<?= htmlspecialchars(paginationUrl($i)) ?>"
-                   class="page-btn <?= $currentPage == $i ? 'active' : '' ?>">
+                    class="page-btn <?= $currentPage == $i ? 'active' : '' ?>">
                     <?= $i ?>
                 </a>
 
             <?php endfor; ?>
 
             <a href="<?= htmlspecialchars(paginationUrl(min($totalPages, $currentPage + 1))) ?>"
-               class="page-btn <?= $currentPage >= $totalPages ? 'disabled' : '' ?>">
+                class="page-btn <?= $currentPage >= $totalPages ? 'disabled' : '' ?>">
                 ›
             </a>
 
             <a href="<?= htmlspecialchars(paginationUrl($totalPages)) ?>"
-               class="page-btn <?= $currentPage >= $totalPages ? 'disabled' : '' ?>">
+                class="page-btn <?= $currentPage >= $totalPages ? 'disabled' : '' ?>">
                 »
             </a>
 

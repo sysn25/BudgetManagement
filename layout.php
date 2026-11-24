@@ -7,15 +7,7 @@ if (session_status() === PHP_SESSION_NONE) {
 require_once 'index.php';
 require_once __DIR__ . '/config/condb.php';
 
-if (!isset($_SESSION['admin_login'])) {
-    $_SESSION['error'] = 'คุณไม่มีสิทธิ์เข้าถึง';
-    header("Location: auth/login.php");
-    exit;
-}
-
-// ==========================================
 // Pagination ส่วนกลาง
-// ==========================================
 
 $perPage = 10;
 
@@ -58,7 +50,6 @@ $offset = ($currentPage - 1) * $perPage;
 
                 <?php include __DIR__ . "/" . $content; ?>
 
-
                 <!-- Pagination ส่วนกลาง -->
                 <?php
 
@@ -83,7 +74,6 @@ $offset = ($currentPage - 1) * $perPage;
 
     </div>
 
-
     <?php
 
     if (isset($_SESSION['alert'])):
@@ -103,7 +93,6 @@ $offset = ($currentPage - 1) * $perPage;
         </script>
 
     <?php endif; ?>
-
 
     <script src="assets/js/script.js"></script>
 
