@@ -104,7 +104,7 @@ textarea {
 .nav-label {
   font-size: 11px;
   color: #f3f2ee;
-  padding: 15px 10px 1px;
+  padding: 15px 1px 1px;
   font-weight: 600;
 }
 
@@ -140,7 +140,7 @@ textarea {
 .nav-divider {
   height: 1px;
   background: #ffffff18;
-  margin: 9px 5px 1px;
+  margin: 1px 5px 1px;
 }
 
 /* DROPDOWN */
@@ -789,7 +789,7 @@ tbody tr:hover {
 
 .group-page {
   width: 100%;
-  max-width: 1400px;
+  max-width: 2400px;
   margin: 0 auto;
   padding: 24px 28px 40px;
   color: #24364b;

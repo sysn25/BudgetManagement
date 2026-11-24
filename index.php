@@ -2,7 +2,45 @@
 
 $pages = [
     "dashboard" => "pages/Dashboard.php",
-    "projects" => "pages/projects/OPSBudget.php",
+
+    // โครงการ
+    "projects" => "pages/projects/Project.php",
+    "insertproject" => "pages/projects/Insertproject.php",
+    "editproject" => "pages/projects/Editproject.php",
+
+    // จัดสรรงบประมาณ
+    "budgetallocation" => "pages/budget-allocation/Budgetallocation.php",
+    "editbudgetallocation" => "pages/budget-allocation/Editbudgetallocation.php",
+
+    // คณะกรรมการ
+    "projectcommittee" => "pages/project-committee/Projectcommittee.php",
+    "insertcommittee" => "pages/project-committee/Insertcommittee.php",
+    "editcommittee" => "pages/project-committee/Editcommittee.php",
+    
+    // จัดซื้อจัดจ้าง
+    "procurement" => "pages/procurement-plan/Procurement.php",
+    "insertprocurement" => "pages/procurement-plan/Insertprocurement.php",
+    "editprocurement" => "pages/procurement-plan/Editprocurement.php",
+   
+    // ทำสัญญา
+    "contract" => "pages/contract/Contract.php",
+    "insertcontract" => "pages/contract/Insertcontract.php",
+    "editcontract" => "pages/contract/Editcontract.php",
+    
+    // เบิกจ่ายรายปี
+    "yearly" => "pages/yearly-disbursement/Yearly.php",
+    "insertyearly" => "pages/yearly-disbursement/Insertyearly.php",
+    "edityearly" => "pages/yearly-disbursement/Edityearly.php",
+    
+    // เหลือจ่าย
+    "residual" => "pages/residual-budget/Residual.php",
+    "insertresidual" => "pages/residual-budget/Insertresidual.php",
+    "editresidual" => "pages/residual-budget/Editresidual.php",
+
+    // เหลือจ่าย
+    "returned" => "pages/returned-budget/Returned.php",
+    "insertreturned" => "pages/returned-budget/Insertreturned.php",
+    "editreturned" => "pages/returned-budget/Editreturned.php",
 
     // กลุ่มโครงการ
     "projectgroups" => "pages/project-group/Projectgroup.php",
@@ -41,8 +79,6 @@ $pages = [
     "company" => "pages/company/Company.php",
     "insertcompany" => "pages/company/Insertcompany.php",
     "editcompany" => "pages/company/Editcompany.php",
-
-
 ];
 
 $page = $_GET['page'] ?? "dashboard";
