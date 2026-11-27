@@ -1,15 +1,33 @@
+
 <?php
 
 // ========================================
-// 01. ดึงข้อมูลโครงการ
+// 01. ดึงข้อมูลปีงบประมาณ
+// ========================================
+
+$stmt = $conn->prepare("
+    SELECT DISTINCT fiscal_year
+    FROM projects
+    WHERE fiscal_year IS NOT NULL
+    ORDER BY fiscal_year DESC
+");
+
+$stmt->execute();
+
+$fiscalYears = $stmt->fetchAll(PDO::FETCH_COLUMN);
+
+
+// ========================================
+// 02. ดึงข้อมูลโครงการ
 // ========================================
 
 $stmt = $conn->prepare("
     SELECT
         project_id,
-        project_name
+        project_name,
+        fiscal_year
     FROM projects
-    ORDER BY project_id ASC
+    ORDER BY fiscal_year DESC, project_id ASC
 ");
 
 $stmt->execute();
@@ -18,7 +36,7 @@ $projects = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 
 // ========================================
-// 02. ดึงข้อมูลบุคลากร
+// 03. ดึงข้อมูลบุคลากร
 // ========================================
 
 $stmt = $conn->prepare("
@@ -36,7 +54,7 @@ $employees = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 
 // ========================================
-// 03. ดึงข้อมูลตำแหน่งกรรมการ
+// 04. ดึงข้อมูลตำแหน่งกรรมการ
 // ========================================
 
 $stmt = $conn->prepare("
@@ -51,11 +69,18 @@ $stmt->execute();
 
 $committeePositions = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
+
+// ========================================
+// 05. กำหนดปีงบประมาณเริ่มต้น
+// ========================================
+
+$selectedFiscalYear = $fiscalYears[0] ?? '';
+
 ?>
 
 
 <!-- ========================================
-     04. Page Header
+     06. Page Header
 ======================================== -->
 
 <section class="group-page">
@@ -75,7 +100,7 @@ $committeePositions = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 
     <!-- ========================================
-         05. Committee Form Card
+         07. Committee Form Card
     ======================================== -->
 
     <div class="card group-form-card">
@@ -84,35 +109,65 @@ $committeePositions = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
             <div>
                 <h3>ข้อมูลคณะกรรมการโครงการ</h3>
-                <p>เลือกโครงการและเพิ่มรายชื่อกรรมการได้หลายคน</p>
+                <p>เลือกปีงบประมาณและโครงการเพื่อเพิ่มรายชื่อกรรมการ</p>
             </div>
 
         </div>
 
 
         <!-- ========================================
-             06. Committee Form
+             08. Committee Form
         ======================================== -->
 
         <form action="actions/project-committee/insert.php" method="POST">
 
             <div class="form-grid">
 
+                <!-- ปีงบประมาณ -->
+                <div class="form-group">
+
+                    <label>ปีงบประมาณ</label>
+
+                    <select id="fiscalYearFilter" required>
+
+                        <option value="">-- เลือกปีงบประมาณ --</option>
+
+                        <?php foreach ($fiscalYears as $year): ?>
+
+                            <option
+                                value="<?= htmlspecialchars((string)$year) ?>"
+                                <?= (string)$selectedFiscalYear === (string)$year ? 'selected' : '' ?>>
+
+                                <?= htmlspecialchars((string)$year) ?>
+
+                            </option>
+
+                        <?php endforeach; ?>
+
+                    </select>
+
+                </div>
+
+
                 <!-- โครงการ -->
                 <div class="form-group">
 
-                    <label>โครงการ</label>
+                    <label>ชื่อโครงการ</label>
 
-                    <select name="project_id" required>
+                    <select name="project_id" id="projectFilter" required>
 
                         <option value="">-- เลือกโครงการ --</option>
 
                         <?php foreach ($projects as $project): ?>
 
-                            <option value="<?= htmlspecialchars($project['project_id']) ?>">
+                            <option
+                                value="<?= htmlspecialchars($project['project_id']) ?>"
+                                data-fiscal-year="<?= htmlspecialchars((string)$project['fiscal_year']) ?>">
+
                                 <?= htmlspecialchars(
                                     $project['project_id'] . ' - ' . $project['project_name']
                                 ) ?>
+
                             </option>
 
                         <?php endforeach; ?>
@@ -142,7 +197,7 @@ $committeePositions = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 
             <!-- ========================================
-                 07. Committee Members
+                 09. Committee Members
             ======================================== -->
 
             <div style="margin-top: 25px;">
@@ -168,7 +223,9 @@ $committeePositions = $stmt->fetchAll(PDO::FETCH_ASSOC);
                         type="button"
                         class="btn-save"
                         onclick="addCommitteeRow()">
+
                         + เพิ่มรายชื่อ
+
                     </button>
 
                 </div>
@@ -177,7 +234,6 @@ $committeePositions = $stmt->fetchAll(PDO::FETCH_ASSOC);
                 <!-- รายการกรรมการ -->
                 <div id="committeeList">
 
-                    <!-- รายชื่อกรรมการเริ่มต้น -->
                     <div
                         class="committee-row form-grid"
                         style="padding: 15px; margin-bottom: 12px; border: 1px solid #ddd; border-radius: 8px;">
@@ -194,11 +250,13 @@ $committeePositions = $stmt->fetchAll(PDO::FETCH_ASSOC);
                                 <?php foreach ($employees as $employee): ?>
 
                                     <option value="<?= htmlspecialchars($employee['employees_id']) ?>">
+
                                         <?= htmlspecialchars(
                                             $employee['employees_id'] . ' - ' .
                                             $employee['first_name'] . ' ' .
                                             $employee['last_name']
                                         ) ?>
+
                                     </option>
 
                                 <?php endforeach; ?>
@@ -220,7 +278,9 @@ $committeePositions = $stmt->fetchAll(PDO::FETCH_ASSOC);
                                 <?php foreach ($committeePositions as $position): ?>
 
                                     <option value="<?= htmlspecialchars($position['committee_id']) ?>">
+
                                         <?= htmlspecialchars($position['committee_name']) ?>
+
                                     </option>
 
                                 <?php endforeach; ?>
@@ -238,7 +298,9 @@ $committeePositions = $stmt->fetchAll(PDO::FETCH_ASSOC);
                                 class="btn-delete"
                                 onclick="removeCommitteeRow(this)"
                                 disabled>
+
                                 ลบรายชื่อ
+
                             </button>
 
                         </div>
@@ -251,7 +313,7 @@ $committeePositions = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 
             <!-- ========================================
-                 08. Appointment Information
+                 10. Appointment Information
             ======================================== -->
 
             <div class="form-grid" style="margin-top: 20px;">
@@ -287,7 +349,7 @@ $committeePositions = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 
             <!-- ========================================
-                 09. Form Actions
+                 11. Form Actions
             ======================================== -->
 
             <div class="form-actions">
@@ -314,7 +376,7 @@ $committeePositions = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 
 <!-- ========================================
-     10. Committee Row Template
+     12. Committee Row Template
 ======================================== -->
 
 <template id="committeeTemplate">
@@ -335,11 +397,13 @@ $committeePositions = $stmt->fetchAll(PDO::FETCH_ASSOC);
                 <?php foreach ($employees as $employee): ?>
 
                     <option value="<?= htmlspecialchars($employee['employees_id']) ?>">
+
                         <?= htmlspecialchars(
                             $employee['employees_id'] . ' - ' .
                             $employee['first_name'] . ' ' .
                             $employee['last_name']
                         ) ?>
+
                     </option>
 
                 <?php endforeach; ?>
@@ -361,7 +425,9 @@ $committeePositions = $stmt->fetchAll(PDO::FETCH_ASSOC);
                 <?php foreach ($committeePositions as $position): ?>
 
                     <option value="<?= htmlspecialchars($position['committee_id']) ?>">
+
                         <?= htmlspecialchars($position['committee_name']) ?>
+
                     </option>
 
                 <?php endforeach; ?>
@@ -378,7 +444,9 @@ $committeePositions = $stmt->fetchAll(PDO::FETCH_ASSOC);
                 type="button"
                 class="btn-delete"
                 onclick="removeCommitteeRow(this)">
+
                 ลบรายชื่อ
+
             </button>
 
         </div>
@@ -389,10 +457,66 @@ $committeePositions = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 
 <!-- ========================================
-     11. JavaScript: Committee Management
+     13. JavaScript: Filter Project
 ======================================== -->
 
 <script>
+
+// กรองโครงการตามปีงบประมาณ
+const fiscalYearFilter = document.getElementById('fiscalYearFilter');
+const projectFilter = document.getElementById('projectFilter');
+
+const allProjectOptions = Array.from(
+    projectFilter.querySelectorAll('option[data-fiscal-year]')
+);
+
+function filterProjectsByYear() {
+
+    const selectedYear = fiscalYearFilter.value;
+
+    // ล้างรายการโครงการเดิม
+    projectFilter.innerHTML = '';
+
+    // เพิ่มตัวเลือกเริ่มต้น
+    const defaultOption = document.createElement('option');
+
+    defaultOption.value = '';
+    defaultOption.textContent = selectedYear
+        ? '-- เลือกโครงการ --'
+        : '-- กรุณาเลือกปีงบประมาณก่อน --';
+
+    projectFilter.appendChild(defaultOption);
+
+    // แสดงเฉพาะโครงการของปีที่เลือก
+    allProjectOptions.forEach(function(option) {
+
+        if (option.dataset.fiscalYear === selectedYear) {
+
+            projectFilter.appendChild(option.cloneNode(true));
+
+        }
+
+    });
+
+    // ยังไม่สามารถเลือกโครงการได้จนกว่าจะเลือกปี
+    projectFilter.disabled = selectedYear === '';
+
+    projectFilter.value = '';
+
+}
+
+
+// เมื่อเปลี่ยนปีงบประมาณ
+fiscalYearFilter.addEventListener('change', filterProjectsByYear);
+
+
+// กรองโครงการครั้งแรกเมื่อเปิดหน้า
+filterProjectsByYear();
+
+
+// ========================================
+// 14. JavaScript: Committee Management
+// ========================================
 
 // เพิ่มแถวกรรมการ
 function addCommitteeRow() {
@@ -405,6 +529,7 @@ function addCommitteeRow() {
     committeeList.appendChild(newRow);
 
     updateRemoveButtons();
+
 }
 
 
@@ -420,6 +545,7 @@ function removeCommitteeRow(button) {
     button.closest('.committee-row').remove();
 
     updateRemoveButtons();
+
 }
 
 

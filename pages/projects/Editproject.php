@@ -215,6 +215,23 @@ if (!$project) {
                 </div>
 
 
+                <!-- ปีงบประมาณ -->
+                <div class="form-group">
+
+                    <label>ปีงบประมาณ</label>
+
+                    <input
+                        type="number"
+                        name="fiscal_year"
+                        min="2500"
+                        max="2700"
+                        value="<?= htmlspecialchars((string)$project['fiscal_year']) ?>"
+                        placeholder="เช่น 2569"
+                        required>
+
+                </div>
+
+
                 <!-- กลุ่มโครงการ -->
                 <div class="form-group">
 
@@ -283,6 +300,32 @@ if (!$project) {
                                 <?= $project['resp_group_id'] == $group['resp_group_id'] ? 'selected' : '' ?>>
 
                                 <?= htmlspecialchars($group['resp_group_name']) ?>
+
+                            </option>
+
+                        <?php endforeach; ?>
+
+                    </select>
+
+                </div>
+
+
+                <!-- วิธีดำเนินการจัดซื้อจัดจ้าง -->
+                <div class="form-group">
+
+                    <label>วิธีดำเนินการจัดซื้อจัดจ้าง</label>
+
+                    <select name="imple_method_id">
+
+                        <option value="">-- เลือกวิธีดำเนินการ --</option>
+
+                        <?php foreach ($impleMethods as $method): ?>
+
+                            <option
+                                value="<?= htmlspecialchars($method['imple_method_id']) ?>"
+                                <?= $project['imple_method_id'] == $method['imple_method_id'] ? 'selected' : '' ?>>
+
+                                <?= htmlspecialchars($method['imple_method_name']) ?>
 
                             </option>
 
@@ -389,7 +432,9 @@ if (!$project) {
                     type="submit"
                     name="update_project"
                     class="btn-save">
+
                     บันทึกการแก้ไข
+
                 </button>
 
             </div>

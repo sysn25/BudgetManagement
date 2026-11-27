@@ -157,6 +157,7 @@ $projects = $stmt->fetchAll(PDO::FETCH_ASSOC);
                 <thead>
                     <tr>
                         <th>รหัสโครงการ</th>
+                        <th>ปีงบประมาณ</th>
                         <th>ชื่อโครงการ</th>
                         <th>กลุ่มโครงการ</th>
                         <th>กลุ่มผู้รับผิดชอบโครงการ</th>
@@ -182,6 +183,12 @@ $projects = $stmt->fetchAll(PDO::FETCH_ASSOC);
                                 <!-- รหัสโครงการ -->
                                 <td>
                                     <?= htmlspecialchars($project['project_id']) ?>
+                                </td>
+
+                                
+                                <!-- ปีงบโคงการ -->
+                                <td class="project-name">
+                                    <?= htmlspecialchars($project['fiscal_year'] ?? '-') ?>
                                 </td>
 
 
