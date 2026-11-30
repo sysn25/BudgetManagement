@@ -178,6 +178,22 @@ $projectStatuses = $stmt->fetchAll(PDO::FETCH_ASSOC);
                 </div>
 
 
+                <!-- ปีงบประมาณ -->
+                <div class="form-group">
+
+                    <label>ปีงบประมาณ</label>
+
+                    <input
+                        type="number"
+                        name="fiscal_year"
+                        min="2500"
+                        max="2700"
+                        placeholder="เช่น 2569"
+                        required>
+
+                </div>
+
+
                 <!-- กลุ่มโครงการ -->
                 <div class="form-group">
 
