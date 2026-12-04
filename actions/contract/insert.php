@@ -1,4 +1,4 @@
-<?php
+?php
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
@@ -129,4 +129,3 @@ if (isset($_POST['save_contract'])) {
     header("Location: /budgetmanagement/index.php?page=contract");
     exit;
 }
-
