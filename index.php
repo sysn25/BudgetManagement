@@ -116,8 +116,8 @@ $pages = [
     // แผนงาน
     // ----------------------------------------
 
-    "workplan" => "pages/Work-plan/Workplan.php",
-    "editworkplan" => "pages/Work-plan/Editworkplan.php",
+    "workplan" => "pages/work-plan/Workplan.php",
+    "editworkplan" => "pages/work-plan/Editworkplan.php",
 
 
     // ----------------------------------------
@@ -132,7 +132,7 @@ $pages = [
     // ประเภทงบประมาณ
     // ----------------------------------------
 
-    "budgettype" => "pages/budget-type/budgettype.php",
+    "budgettype" => "pages/budget-type/Budgettype.php",
     "editbudgettype" => "pages/budget-type/Editbudgettype.php",
 
 
