@@ -45,13 +45,14 @@ if (!$residual) {
 
 
 // ========================================
-// 04. ดึงข้อมูลโครงการ
+// 04. ดึงข้อมูลโครงการและปีงบประมาณ
 // ========================================
 
 $stmt = $conn->prepare("
     SELECT
         project_id,
-        project_name
+        project_name,
+        fiscal_year
     FROM projects
     ORDER BY project_id ASC
 ");
@@ -60,17 +61,49 @@ $stmt->execute();
 
 $projects = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
+
+// ========================================
+// 05. ดึงปีงบประมาณของโครงการทั้งหมด
+// ========================================
+
+$stmt = $conn->prepare("
+    SELECT DISTINCT fiscal_year
+    FROM projects
+    WHERE fiscal_year IS NOT NULL
+    ORDER BY fiscal_year DESC
+");
+
+$stmt->execute();
+
+$fiscalYears = $stmt->fetchAll(PDO::FETCH_COLUMN);
+
+
+// ========================================
+// 06. หาปีงบประมาณของโครงการที่เลือกอยู่
+// ========================================
+
+$selectedProjectYear = '';
+
+foreach ($projects as $project) {
+
+    if ($project['project_id'] === $residual['project_id']) {
+
+        $selectedProjectYear = $project['fiscal_year'];
+        break;
+    }
+}
+
 ?>
 
 <!-- ========================================
-     05. ส่วนหลักของหน้าเพจ
+     07. ส่วนหลักของหน้าเพจ
 ======================================== -->
 
 <section class="group-page">
 
 
     <!-- ========================================
-         06. ส่วนหัวหน้าเพจ
+         08. ส่วนหัวหน้าเพจ
     ======================================== -->
 
     <div class="page-header">
@@ -88,7 +121,7 @@ $projects = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 
     <!-- ========================================
-         07. ส่วนฟอร์มแก้ไขข้อมูล
+         09. ส่วนฟอร์มแก้ไขข้อมูล
     ======================================== -->
 
     <div class="card group-form-card">
@@ -104,7 +137,7 @@ $projects = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 
         <!-- ========================================
-             08. ฟอร์มแก้ไขข้อมูล
+             10. ฟอร์มแก้ไขข้อมูล
         ======================================== -->
 
         <form action="actions/residual-budget/update.php" method="POST">
@@ -133,12 +166,41 @@ $projects = $stmt->fetchAll(PDO::FETCH_ASSOC);
                 </div>
 
 
+                <!-- ปีงบประมาณของโครงการต้นทาง -->
+                <div class="form-group">
+
+                    <label>ปีงบประมาณของโครงการต้นทาง</label>
+
+                    <select id="filter_fiscal_year" required>
+
+                        <option value="">-- เลือกปีงบประมาณ --</option>
+
+                        <?php foreach ($fiscalYears as $year): ?>
+
+                            <option
+                                value="<?= htmlspecialchars($year) ?>"
+                                <?= (string)$selectedProjectYear === (string)$year ? 'selected' : '' ?>>
+
+                                <?= htmlspecialchars($year) ?>
+
+                            </option>
+
+                        <?php endforeach; ?>
+
+                    </select>
+
+                </div>
+
+
                 <!-- โครงการต้นทาง -->
                 <div class="form-group">
 
                     <label>โครงการต้นทาง</label>
 
-                    <select name="project_id" required>
+                    <select
+                        name="project_id"
+                        id="project_id"
+                        required>
 
                         <option value="">-- เลือกโครงการ --</option>
 
@@ -146,6 +208,7 @@ $projects = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
                             <option
                                 value="<?= htmlspecialchars($project['project_id']) ?>"
+                                data-year="<?= htmlspecialchars($project['fiscal_year'] ?? '') ?>"
                                 <?= $residual['project_id'] === $project['project_id'] ? 'selected' : '' ?>>
 
                                 <?= htmlspecialchars($project['project_name']) ?>
@@ -243,7 +306,7 @@ $projects = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 
             <!-- ========================================
-                 09. ปุ่มจัดการฟอร์ม
+                 11. ปุ่มจัดการฟอร์ม
             ======================================== -->
 
             <div class="form-actions">
@@ -256,7 +319,9 @@ $projects = $stmt->fetchAll(PDO::FETCH_ASSOC);
                     type="submit"
                     name="update_residualbudget"
                     class="btn-save">
+
                     บันทึกการแก้ไข
+
                 </button>
 
             </div>
@@ -266,3 +331,101 @@ $projects = $stmt->fetchAll(PDO::FETCH_ASSOC);
     </div>
 
 </section>
+
+
+<!-- ========================================
+     12. JavaScript กรองโครงการตามปีงบประมาณ
+======================================== -->
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+
+        const yearSelect = document.getElementById('filter_fiscal_year');
+        const projectSelect = document.getElementById('project_id');
+
+        // เก็บรายการโครงการทั้งหมด
+        const allProjectOptions = Array.from(projectSelect.options).slice(1);
+
+        // เก็บรหัสโครงการเดิม
+        const originalProjectId = projectSelect.value;
+
+
+        // ========================================
+        // กรองรายการโครงการตามปีงบประมาณ
+        // ========================================
+
+        function filterProjects(isInitial = false) {
+
+            const selectedYear = yearSelect.value;
+
+            // ล้างรายการเดิม
+            projectSelect.innerHTML = '';
+
+            // เพิ่มตัวเลือกเริ่มต้น
+            const defaultOption = document.createElement('option');
+
+            defaultOption.value = '';
+            defaultOption.textContent = '-- เลือกโครงการ --';
+
+            projectSelect.appendChild(defaultOption);
+
+
+            // กรองโครงการตามปีงบประมาณ
+            let matchedProjects = 0;
+
+            allProjectOptions.forEach(function(option) {
+
+                if (option.dataset.year === selectedYear && selectedYear !== '') {
+
+                    const newOption = option.cloneNode(true);
+
+                    // เลือกโครงการเดิมเมื่อเปิดหน้าแก้ไขครั้งแรก
+                    if (isInitial && newOption.value === originalProjectId) {
+                        newOption.selected = true;
+                    }
+
+                    projectSelect.appendChild(newOption);
+
+                    matchedProjects++;
+
+                }
+
+            });
+
+
+            // หากไม่มีโครงการในปีงบประมาณที่เลือก
+            if (selectedYear !== '' && matchedProjects === 0) {
+
+                const emptyOption = document.createElement('option');
+
+                emptyOption.value = '';
+                emptyOption.textContent = '-- ไม่พบโครงการในปีงบประมาณนี้ --';
+                emptyOption.disabled = true;
+
+                projectSelect.appendChild(emptyOption);
+
+            }
+
+        }
+
+
+        // ========================================
+        // เมื่อเปลี่ยนปีงบประมาณ
+        // ========================================
+
+        yearSelect.addEventListener('change', function() {
+
+            // กรองโครงการใหม่และล้างโครงการที่เลือกไว้
+            filterProjects(false);
+
+        });
+
+
+        // ========================================
+        // เริ่มต้นเมื่อเปิดหน้าแก้ไข
+        // ========================================
+
+        filterProjects(true);
+
+    });
+</script>

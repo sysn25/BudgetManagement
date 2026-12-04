@@ -16,7 +16,34 @@ $stmt->execute();
 
 $projects = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
+$stmt = $conn->prepare("
+    SELECT
+        project_id,
+        project_name,
+        fiscal_year
+    FROM projects
+    ORDER BY fiscal_year DESC, project_id ASC
+");
+
+$stmt->execute();
+
+$projects = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+
+// ดึงปีงบประมาณที่มีโครงการ
+$yearStmt = $conn->prepare("
+    SELECT DISTINCT fiscal_year
+    FROM projects
+    WHERE fiscal_year IS NOT NULL
+    ORDER BY fiscal_year DESC
+");
+
+$yearStmt->execute();
+
+$fiscalYears = $yearStmt->fetchAll(PDO::FETCH_COLUMN);
+
 ?>
+
 
 
 <!-- ========================================
@@ -63,18 +90,42 @@ $projects = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
             <div class="form-grid">
 
+                <!-- ปีงบประมาณโครงการ -->
+                <div class="form-group">
+
+                    <label>ปีงบประมาณของโครงการ</label>
+
+                    <select id="filter_fiscal_year">
+
+                        <option value="">-- เลือกปีงบประมาณ --</option>
+
+                        <?php foreach ($fiscalYears as $year): ?>
+
+                            <option value="<?= htmlspecialchars($year) ?>">
+                                <?= htmlspecialchars($year) ?>
+                            </option>
+
+                        <?php endforeach; ?>
+
+                    </select>
+
+                </div>
+
+
                 <!-- โครงการ -->
                 <div class="form-group">
 
                     <label>โครงการ</label>
 
-                    <select name="project_id" required>
+                    <select name="project_id" id="project_id" required disabled>
 
-                        <option value="">-- เลือกโครงการ --</option>
+                        <option value="">-- เลือกปีงบประมาณก่อน --</option>
 
                         <?php foreach ($projects as $project): ?>
 
-                            <option value="<?= htmlspecialchars($project['project_id']) ?>">
+                            <option
+                                value="<?= htmlspecialchars($project['project_id']) ?>"
+                                data-year="<?= htmlspecialchars($project['fiscal_year']) ?>">
                                 <?= htmlspecialchars(
                                     $project['project_id'] . ' - ' . $project['project_name']
                                 ) ?>
@@ -85,7 +136,6 @@ $projects = $stmt->fetchAll(PDO::FETCH_ASSOC);
                     </select>
 
                 </div>
-
 
                 <!-- ปีงบประมาณ -->
                 <div class="form-group">
@@ -313,5 +363,67 @@ $projects = $stmt->fetchAll(PDO::FETCH_ASSOC);
         </form>
 
     </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+
+            const yearSelect = document.getElementById('filter_fiscal_year');
+            const projectSelect = document.getElementById('project_id');
+
+            const projects = Array.from(projectSelect.options)
+                .filter(option => option.value !== '');
+
+            yearSelect.addEventListener('change', function() {
+
+                const selectedYear = this.value;
+
+                // ล้างรายการโครงการเดิม
+                projectSelect.innerHTML = '';
+
+                // ยังไม่ได้เลือกปี
+                if (!selectedYear) {
+
+                    projectSelect.disabled = true;
+
+                    projectSelect.add(
+                        new Option('-- เลือกปีงบประมาณก่อน --', '')
+                    );
+
+                    return;
+                }
+
+                // กรองโครงการตามปีงบประมาณ
+                const filteredProjects = projects.filter(function(project) {
+                    return project.dataset.year === selectedYear;
+                });
+
+                projectSelect.disabled = false;
+
+                projectSelect.add(
+                    new Option('-- เลือกโครงการ --', '')
+                );
+
+                filteredProjects.forEach(function(project) {
+                    projectSelect.add(
+                        new Option(project.textContent.trim(), project.value)
+                    );
+                });
+
+                // กรณีไม่มีโครงการในปีที่เลือก
+                if (filteredProjects.length === 0) {
+
+                    projectSelect.innerHTML = '';
+
+                    projectSelect.add(
+                        new Option('-- ไม่พบโครงการในปีงบประมาณนี้ --', '')
+                    );
+
+                    projectSelect.disabled = true;
+                }
+
+            });
+
+        });
+    </script>
 
 </section>

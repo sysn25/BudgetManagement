@@ -63,13 +63,93 @@ $getScheduleStatus = static function ($status) {
 
 
 // ========================================
-// 02. นับจำนวนรายการเบิกจ่าย
+// 02. กำหนดค่า Pagination
+// ========================================
+
+// จำนวนรายการต่อหน้า
+$perPage = 10;
+
+// หน้าปัจจุบัน
+$currentPage = max(1, (int)($_GET['p'] ?? 1));
+
+
+// ========================================
+// 03. รับค่าค้นหา
+// ========================================
+
+$search = trim($_GET['search'] ?? '');
+$search = mb_substr($search, 0, 100);
+
+
+// ========================================
+// 04. สร้างเงื่อนไข SQL
+// ========================================
+
+$whereSQL = '';
+$params = [];
+
+if ($search !== '') {
+
+    $whereSQL = "
+        WHERE
+            CAST(d.disbursement_id AS CHAR) LIKE :disbursement_id
+            OR d.contract_no LIKE :contract_no
+            OR d.project_id LIKE :project_id
+            OR p.project_name LIKE :project_name
+            OR CAST(d.payout_year AS CHAR) LIKE :payout_year
+            OR CAST(d.annual_expense_round AS CHAR) LIKE :annual_expense_round
+            OR CAST(d.period_no AS CHAR) LIKE :period_no
+            OR CAST(d.month AS CHAR) LIKE :month
+            OR CAST(d.year AS CHAR) LIKE :year
+            OR CAST(d.quarter_id AS CHAR) LIKE :quarter_id
+            OR CAST(d.plan_amount AS CHAR) LIKE :plan_amount
+            OR CAST(d.actual_amount AS CHAR) LIKE :actual_amount
+            OR CAST(d.yearly_budget AS CHAR) LIKE :yearly_budget
+            OR CAST(d.contract_disbursement_date AS CHAR) LIKE :contract_date
+            OR CAST(d.payment_submission_date AS CHAR) LIKE :submission_date
+            OR d.inspection_status LIKE :inspection_status
+            OR d.notes LIKE :notes
+    ";
+
+    $keyword = '%' . $search . '%';
+
+    $params = [
+        ':disbursement_id' => $keyword,
+        ':contract_no' => $keyword,
+        ':project_id' => $keyword,
+        ':project_name' => $keyword,
+        ':payout_year' => $keyword,
+        ':annual_expense_round' => $keyword,
+        ':period_no' => $keyword,
+        ':month' => $keyword,
+        ':year' => $keyword,
+        ':quarter_id' => $keyword,
+        ':plan_amount' => $keyword,
+        ':actual_amount' => $keyword,
+        ':yearly_budget' => $keyword,
+        ':contract_date' => $keyword,
+        ':submission_date' => $keyword,
+        ':inspection_status' => $keyword,
+        ':notes' => $keyword
+    ];
+}
+
+
+// ========================================
+// 05. นับจำนวนรายการเบิกจ่าย
 // ========================================
 
 $countStmt = $conn->prepare("
     SELECT COUNT(*)
-    FROM yearly_disbursements
+    FROM yearly_disbursements d
+    LEFT JOIN projects p
+        ON d.project_id = p.project_id
+    $whereSQL
 ");
+
+foreach ($params as $key => $value) {
+    $countStmt->bindValue($key, $value, PDO::PARAM_STR);
+}
 
 $countStmt->execute();
 
@@ -78,7 +158,27 @@ $totalDisbursements = $totalItems;
 
 
 // ========================================
-// 03. ดึงข้อมูลรายการเบิกจ่าย
+// 06. คำนวณ Pagination
+// ========================================
+
+$totalPages = (int)ceil($totalItems / $perPage);
+
+if ($totalPages > 0 && $currentPage > $totalPages) {
+    $currentPage = $totalPages;
+}
+
+if ($totalPages === 0) {
+    $currentPage = 1;
+}
+
+$offset = ($currentPage - 1) * $perPage;
+
+$startItem = $totalItems > 0 ? $offset + 1 : 0;
+$endItem = min($offset + $perPage, $totalItems);
+
+
+// ========================================
+// 07. ดึงข้อมูลรายการเบิกจ่าย
 // ========================================
 
 $stmt = $conn->prepare("
@@ -102,19 +202,15 @@ $stmt = $conn->prepare("
         CASE
             WHEN d.contract_disbursement_date IS NULL
                 THEN 'PENDING'
-
             WHEN d.payment_submission_date IS NOT NULL
                  AND d.payment_submission_date <= d.contract_disbursement_date
                 THEN 'ON_TRACK'
-
             WHEN d.payment_submission_date IS NOT NULL
                  AND d.payment_submission_date > d.contract_disbursement_date
                 THEN 'DELAYED'
-
             WHEN d.payment_submission_date IS NULL
                  AND CURRENT_DATE > d.contract_disbursement_date
                 THEN 'OVERDUE'
-
             ELSE 'PENDING'
         END AS schedule_status,
 
@@ -122,17 +218,18 @@ $stmt = $conn->prepare("
         d.notes
 
     FROM yearly_disbursements d
-
-    LEFT JOIN contracts c
-        ON d.contract_no = c.contract_no
-
     LEFT JOIN projects p
         ON d.project_id = p.project_id
 
-    ORDER BY d.disbursement_id DESC
+    $whereSQL
 
+    ORDER BY d.disbursement_id DESC
     LIMIT :limit OFFSET :offset
 ");
+
+foreach ($params as $key => $value) {
+    $stmt->bindValue($key, $value, PDO::PARAM_STR);
+}
 
 $stmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
 $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
@@ -187,11 +284,38 @@ $disbursements = $stmt->fetchAll(PDO::FETCH_ASSOC);
             <!-- เครื่องมือค้นหาและเพิ่มข้อมูล -->
             <div class="table-tools">
 
-                <input
-                    class="search"
-                    id="searchInput"
-                    placeholder="ค้นหาเลขที่สัญญา รหัสโครงการ หรือชื่อโครงการ..."
-                    oninput="filterTable()">
+                <form
+                    method="GET"
+                    action="index.php"
+                    class="table-tools">
+
+                    <input
+                        type="hidden"
+                        name="page"
+                        value="yearly">
+
+                    <input
+                        class="search"
+                        type="text"
+                        id="searchInput"
+                        name="search"
+                        value="<?= $e($search) ?>"
+                        placeholder="ค้นหาเลขที่สัญญา รหัสโครงการ หรือชื่อโครงการ...">
+
+                    <button type="submit" class="btn-view">
+                        ค้นหา
+                    </button>
+
+                    <?php if ($search !== ''): ?>
+                        <a
+                            href="index.php?page=yearly"
+                            class="btn-view"
+                            style="text-decoration:none;">
+                            ล้างค้นหา
+                        </a>
+                    <?php endif; ?>
+
+                </form>
 
                 <span class="group-count">
                     <?= number_format($totalDisbursements) ?> รายการ
@@ -204,6 +328,15 @@ $disbursements = $stmt->fetchAll(PDO::FETCH_ASSOC);
             </div>
 
         </div>
+
+        <!-- Search Result Information -->
+        <?php if ($search !== ''): ?>
+            <div class="panel-sub" style="padding: 0 20px 12px;">
+                ผลการค้นหา:
+                <strong><?= $e($search) ?></strong>
+                พบ <?= number_format($totalDisbursements) ?> รายการ
+            </div>
+        <?php endif; ?>
 
 
         <!-- ========================================
@@ -346,7 +479,11 @@ $disbursements = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
                         <tr>
                             <td colspan="10" style="text-align: center;">
-                                ยังไม่มีข้อมูลการเบิกจ่าย
+                                <?php if ($search !== ''): ?>
+                                    ไม่พบข้อมูลที่ตรงกับคำค้นหา
+                                <?php else: ?>
+                                    ยังไม่มีข้อมูลการเบิกจ่าย
+                                <?php endif; ?>
                             </td>
                         </tr>
 
@@ -357,6 +494,8 @@ $disbursements = $stmt->fetchAll(PDO::FETCH_ASSOC);
             </table>
 
         </div>
+
+
 
 
         <!-- ========================================

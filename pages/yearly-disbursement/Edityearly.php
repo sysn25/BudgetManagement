@@ -44,20 +44,23 @@ if (!$disbursement) {
 
 
 // ========================================
-// 04. ดึงข้อมูลสัญญา
+// 04. ดึงข้อมูลสัญญาพร้อมปีงบประมาณโครงการ
 // ========================================
 
 $stmt = $conn->prepare("
     SELECT
         c.contract_no,
         c.project_id,
-        p.project_name
+        p.project_name,
+        p.fiscal_year
     FROM contracts c
 
     LEFT JOIN projects p
         ON c.project_id = p.project_id
 
-    ORDER BY c.contract_no ASC
+    ORDER BY
+        p.fiscal_year DESC,
+        c.contract_no ASC
 ");
 
 $stmt->execute();
@@ -66,7 +69,39 @@ $contracts = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 
 // ========================================
-// 05. ดึงข้อมูลไตรมาส
+// 05. ดึงปีงบประมาณทั้งหมดจากโครงการ
+// ========================================
+
+$stmt = $conn->prepare("
+    SELECT DISTINCT fiscal_year
+    FROM projects
+    WHERE fiscal_year IS NOT NULL
+    ORDER BY fiscal_year DESC
+");
+
+$stmt->execute();
+
+$fiscalYears = $stmt->fetchAll(PDO::FETCH_COLUMN);
+
+
+// ========================================
+// 06. หาปีงบประมาณของสัญญาเดิม
+// ========================================
+
+$selectedContractYear = '';
+
+foreach ($contracts as $contract) {
+
+    if ($contract['contract_no'] == $disbursement['contract_no']) {
+
+        $selectedContractYear = $contract['fiscal_year'];
+        break;
+    }
+}
+
+
+// ========================================
+// 07. ดึงข้อมูลไตรมาส
 // ========================================
 
 $stmt = $conn->prepare("
@@ -83,7 +118,7 @@ $quarters = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 
 // ========================================
-// 06. คำนวณสถานะเริ่มต้นจากวันที่
+// 08. คำนวณสถานะเริ่มต้นจากวันที่
 // ========================================
 
 $dueDate = $disbursement['contract_disbursement_date'] ?? '';
@@ -97,18 +132,22 @@ if ($dueDate !== '') {
     if ($submissionDate !== '') {
 
         if ($submissionDate <= $dueDate) {
+
             $isOnSchedule = 'ON_TRACK';
             $scheduleText = 'เป็นไปตามงวดงาน';
         } else {
+
             $isOnSchedule = 'DELAYED';
             $scheduleText = 'ไม่เป็นไปตามงวดงาน';
         }
     } else {
 
         if (date('Y-m-d') > $dueDate) {
+
             $isOnSchedule = 'DELAYED';
             $scheduleText = 'เกินกำหนดส่งมอบ';
         } else {
+
             $isOnSchedule = 'PENDING';
             $scheduleText = 'อยู่ระหว่างดำเนินการ';
         }
@@ -119,7 +158,7 @@ if ($dueDate !== '') {
 
 
 <!-- ========================================
-     07. ส่วนหัวหน้าเว็บ
+     09. ส่วนหัวหน้าเว็บ
 ======================================== -->
 
 <section class="group-page">
@@ -139,7 +178,7 @@ if ($dueDate !== '') {
 
 
     <!-- ========================================
-         08. ฟอร์มแก้ไขข้อมูลเบิกจ่าย
+         10. ฟอร์มแก้ไขข้อมูลเบิกจ่าย
     ======================================== -->
 
     <div class="card group-form-card">
@@ -166,11 +205,30 @@ if ($dueDate !== '') {
             <div class="form-grid">
 
 
-                <!-- รหัสรายการ -->
-                <input
-                    type="hidden"
-                    name="disbursement_id"
-                    value="<?= htmlspecialchars($disbursement['disbursement_id']) ?>">
+                <!-- ปีงบประมาณของโครงการ -->
+                <div class="form-group">
+
+                    <label>ปีงบประมาณของโครงการ</label>
+
+                    <select id="filter_fiscal_year" required>
+
+                        <option value="">-- เลือกปีงบประมาณ --</option>
+
+                        <?php foreach ($fiscalYears as $year): ?>
+
+                            <option
+                                value="<?= htmlspecialchars($year) ?>"
+                                <?= (string)$selectedContractYear === (string)$year ? 'selected' : '' ?>>
+
+                                <?= htmlspecialchars($year) ?>
+
+                            </option>
+
+                        <?php endforeach; ?>
+
+                    </select>
+
+                </div>
 
 
                 <!-- เลขที่สัญญา -->
@@ -178,7 +236,10 @@ if ($dueDate !== '') {
 
                     <label>เลขที่สัญญา</label>
 
-                    <select name="contract_no" id="contract_no" required>
+                    <select
+                        name="contract_no"
+                        id="contract_no"
+                        required>
 
                         <option value="">-- เลือกเลขที่สัญญา --</option>
 
@@ -186,7 +247,8 @@ if ($dueDate !== '') {
 
                             <option
                                 value="<?= htmlspecialchars($contract['contract_no']) ?>"
-                                data-project="<?= htmlspecialchars($contract['project_id']) ?>"
+                                data-project="<?= htmlspecialchars($contract['project_id'] ?? '') ?>"
+                                data-year="<?= htmlspecialchars($contract['fiscal_year'] ?? '') ?>"
                                 <?= $disbursement['contract_no'] == $contract['contract_no'] ? 'selected' : '' ?>>
 
                                 <?= htmlspecialchars($contract['contract_no']) ?>
@@ -216,7 +278,7 @@ if ($dueDate !== '') {
                 </div>
 
 
-                <!-- ปีงบประมาณ -->
+                <!-- ปีงบประมาณที่เบิกจ่าย -->
                 <div class="form-group">
 
                     <label>ปีงบประมาณที่เบิกจ่าย</label>
@@ -418,25 +480,33 @@ if ($dueDate !== '') {
                         <option
                             value="อยู่ระหว่างการตรวจรับ"
                             <?= $disbursement['inspection_status'] == 'อยู่ระหว่างการตรวจรับ' ? 'selected' : '' ?>>
+
                             อยู่ระหว่างการตรวจรับ
+
                         </option>
 
                         <option
                             value="ผ่านการตรวจรับ"
                             <?= $disbursement['inspection_status'] == 'ผ่านการตรวจรับ' ? 'selected' : '' ?>>
+
                             ผ่านการตรวจรับ
+
                         </option>
 
                         <option
                             value="ไม่ผ่านการตรวจรับ"
                             <?= $disbursement['inspection_status'] == 'ไม่ผ่านการตรวจรับ' ? 'selected' : '' ?>>
+
                             ไม่ผ่านการตรวจรับ
+
                         </option>
 
                         <option
                             value="อยู่ระหว่างการแก้ไข"
                             <?= $disbursement['inspection_status'] == 'อยู่ระหว่างการแก้ไข' ? 'selected' : '' ?>>
+
                             อยู่ระหว่างการแก้ไข
+
                         </option>
 
                     </select>
@@ -460,7 +530,7 @@ if ($dueDate !== '') {
 
 
             <!-- ========================================
-                 09. ปุ่มจัดการฟอร์ม
+                 11. ปุ่มจัดการฟอร์ม
             ======================================== -->
 
             <div class="form-actions">
@@ -473,7 +543,9 @@ if ($dueDate !== '') {
                     type="submit"
                     name="update_disbursement"
                     class="btn-save">
+
                     บันทึกการแก้ไข
+
                 </button>
 
             </div>
@@ -483,3 +555,137 @@ if ($dueDate !== '') {
     </div>
 
 </section>
+
+
+<!-- ========================================
+     12. Filter Contracts by Fiscal Year
+======================================== -->
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+
+        const yearSelect = document.getElementById('filter_fiscal_year');
+        const contractSelect = document.getElementById('contract_no');
+        const projectInput = document.getElementById('project_id');
+
+        // เก็บตัวเลือกสัญญาทั้งหมด
+        const allContractOptions = Array.from(contractSelect.options).slice(1);
+
+        // เก็บเลขที่สัญญาเดิม
+        const originalContractNo = contractSelect.value;
+
+
+        // ========================================
+        // อัปเดตรหัสโครงการจากเลขที่สัญญา
+        // ========================================
+
+        function updateProjectId() {
+
+            const selectedOption = contractSelect.options[contractSelect.selectedIndex];
+
+            if (selectedOption && selectedOption.value !== '') {
+
+                projectInput.value = selectedOption.dataset.project || '';
+
+            } else {
+
+                projectInput.value = '';
+
+            }
+        }
+
+
+        // ========================================
+        // กรองสัญญาตามปีงบประมาณของโครงการ
+        // ========================================
+
+        function filterContracts(isInitial = false) {
+
+            const selectedYear = yearSelect.value;
+
+            // ล้างตัวเลือกสัญญาเดิม
+            contractSelect.innerHTML = '';
+
+            // เพิ่มตัวเลือกเริ่มต้น
+            const defaultOption = document.createElement('option');
+
+            defaultOption.value = '';
+            defaultOption.textContent = selectedYear ?
+                '-- เลือกเลขที่สัญญา --' :
+                '-- เลือกปีงบประมาณก่อน --';
+
+            contractSelect.appendChild(defaultOption);
+
+
+            // กรองสัญญาตามปีงบประมาณ
+            const filteredContracts = allContractOptions.filter(function(option) {
+
+                return option.dataset.year === selectedYear;
+
+            });
+
+
+            // เพิ่มสัญญาที่ตรงกับปีที่เลือก
+            filteredContracts.forEach(function(option) {
+
+                contractSelect.appendChild(option.cloneNode(true));
+
+            });
+
+
+            // เลือกเลขที่สัญญาเดิมเมื่อเปิดหน้าแก้ไข
+            if (isInitial && originalContractNo !== '') {
+
+                contractSelect.value = originalContractNo;
+
+            } else {
+
+                contractSelect.value = '';
+
+            }
+
+
+            // กรณีไม่มีสัญญาในปีที่เลือก
+            if (selectedYear !== '' && filteredContracts.length === 0) {
+
+                defaultOption.textContent = '-- ไม่พบเลขที่สัญญาในปีงบประมาณนี้ --';
+
+            }
+
+
+            // อัปเดตรหัสโครงการ
+            updateProjectId();
+
+        }
+
+
+        // ========================================
+        // เริ่มต้นเมื่อเปิดหน้า
+        // ========================================
+
+        filterContracts(true);
+
+
+        // ========================================
+        // เมื่อเปลี่ยนปีงบประมาณ
+        // ========================================
+
+        yearSelect.addEventListener('change', function() {
+
+            filterContracts(false);
+
+        });
+
+
+        // ========================================
+        // เมื่อเปลี่ยนเลขที่สัญญา
+        // ========================================
+
+        contractSelect.addEventListener('change', function() {
+
+            updateProjectId();
+
+        });
+
+    });
+</script>

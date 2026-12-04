@@ -1,3 +1,4 @@
+
 <?php
 
 /**
@@ -6,54 +7,121 @@
  * ตัวแปรจาก layout.php
  *
  * @var PDO $conn
- * @var int $perPage
  */
 
 // ========================================
-// 01. กำหนดค่าหน้าปัจจุบัน
+// 01. ฟังก์ชันจัดการข้อมูล
 // ========================================
 
-// หน้าปัจจุบัน
+$e = static function ($value) {
+    return htmlspecialchars(
+        (string)($value ?? ''),
+        ENT_QUOTES,
+        'UTF-8'
+    );
+};
+
+
+// ========================================
+// 02. กำหนดค่า Pagination
+// ========================================
+
+$perPage = 10;
 $currentPage = max(1, (int)($_GET['p'] ?? 1));
 
-// จำนวนรายการต่อหน้า
-$perPage = $perPage ?? 10;
+
+// ========================================
+// 03. รับค่าค้นหา
+// ========================================
+
+$search = trim($_GET['search'] ?? '');
+$search = mb_substr($search, 0, 100);
 
 
 // ========================================
-// 02. นับจำนวนเงินเหลือจ่ายทั้งหมด
+// 04. สร้างเงื่อนไข SQL
+// ========================================
+
+$whereSQL = '';
+$params = [];
+
+if ($search !== '') {
+
+    $whereSQL = "
+        WHERE
+            CAST(rb.residual_id AS CHAR) LIKE :residual_id
+            OR CAST(rb.surplus_fiscal_year AS CHAR) LIKE :fiscal_year
+            OR rb.project_id LIKE :project_id
+            OR p.project_name LIKE :project_name
+            OR rb.requested_item LIKE :requested_item
+            OR CAST(rb.remaining_budget AS CHAR) LIKE :remaining_budget
+            OR CAST(rb.disbursement_from_balance AS CHAR) LIKE :disbursement
+            OR rb.justification_reason LIKE :justification
+            OR rb.budget_source LIKE :budget_source
+            OR rb.notes LIKE :notes
+    ";
+
+    $keyword = '%' . $search . '%';
+
+    $params = [
+        ':residual_id' => $keyword,
+        ':fiscal_year' => $keyword,
+        ':project_id' => $keyword,
+        ':project_name' => $keyword,
+        ':requested_item' => $keyword,
+        ':remaining_budget' => $keyword,
+        ':disbursement' => $keyword,
+        ':justification' => $keyword,
+        ':budget_source' => $keyword,
+        ':notes' => $keyword
+    ];
+}
+
+
+// ========================================
+// 05. นับจำนวนเงินเหลือจ่าย
 // ========================================
 
 $countStmt = $conn->prepare("
     SELECT COUNT(*)
-    FROM residual_budgets
+    FROM residual_budgets rb
+    LEFT JOIN projects p
+        ON rb.project_id = p.project_id
+    $whereSQL
 ");
+
+foreach ($params as $key => $value) {
+    $countStmt->bindValue($key, $value, PDO::PARAM_STR);
+}
 
 $countStmt->execute();
 
 $totalItems = (int)$countStmt->fetchColumn();
-
 $totalResidualBudgets = $totalItems;
 
 
 // ========================================
-// 03. คำนวณ Pagination
+// 06. คำนวณ Pagination
 // ========================================
 
-// จำนวนหน้าทั้งหมด
 $totalPages = (int)ceil($totalItems / $perPage);
 
-// ป้องกันการเปิดหน้าที่เกินจำนวนหน้าที่มี
 if ($totalPages > 0 && $currentPage > $totalPages) {
     $currentPage = $totalPages;
 }
 
-// คำนวณ OFFSET
+if ($totalPages === 0) {
+    $currentPage = 1;
+}
+
 $offset = ($currentPage - 1) * $perPage;
+
+$startItem = $totalItems > 0 ? $offset + 1 : 0;
+$endItem = min($offset + $perPage, $totalItems);
 
 
 // ========================================
-// 04. ดึงข้อมูลเงินเหลือจ่าย
+// 07. ดึงข้อมูลเงินเหลือจ่าย
 // ========================================
 
 $stmt = $conn->prepare("
@@ -68,12 +136,22 @@ $stmt = $conn->prepare("
         rb.justification_reason,
         rb.budget_source,
         rb.notes
+
     FROM residual_budgets rb
+
     LEFT JOIN projects p
         ON rb.project_id = p.project_id
+
+    $whereSQL
+
     ORDER BY rb.residual_id DESC
+
     LIMIT :limit OFFSET :offset
 ");
+
+foreach ($params as $key => $value) {
+    $stmt->bindValue($key, $value, PDO::PARAM_STR);
+}
 
 $stmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
 $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
@@ -82,29 +160,10 @@ $stmt->execute();
 
 $residualBudgets = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-
-// ========================================
-// 05. เตรียม URL สำหรับ Pagination
-// ========================================
-
-$paginationParams = $_GET;
-$paginationParams['page'] = $_GET['page'] ?? 'residual';
-
-unset($paginationParams['p']);
-
-// ฟังก์ชันสร้างลิงก์เปลี่ยนหน้า
-$paginationUrl = static function ($page) use ($paginationParams) {
-
-    $params = $paginationParams;
-    $params['p'] = $page;
-
-    return 'index.php?' . http_build_query($params);
-};
-
 ?>
 
 <!-- ========================================
-     06. ส่วนหัวหน้าเพจ
+     08. ส่วนหัวหน้าเพจ
 ======================================== -->
 
 <section class="group-page">
@@ -124,7 +183,7 @@ $paginationUrl = static function ($page) use ($paginationParams) {
 
 
     <!-- ========================================
-         07. ส่วนรายการเงินเหลือจ่าย
+         09. ส่วนรายการเงินเหลือจ่าย
     ======================================== -->
 
     <div class="card group-table-card">
@@ -136,13 +195,52 @@ $paginationUrl = static function ($page) use ($paginationParams) {
                 <p>ข้อมูลเงินเหลือจ่ายทั้งหมดที่บันทึกไว้ในระบบ</p>
             </div>
 
-            <div class="form-actions">
+            <div class="table-tools">
+
+                <!-- ระบบค้นหา -->
+                <form
+                    method="GET"
+                    action="index.php"
+                    class="table-tools">
+
+                    <input
+                        type="hidden"
+                        name="page"
+                        value="residual">
+
+                    <input
+                        class="search"
+                        type="text"
+                        name="search"
+                        value="<?= $e($search) ?>"
+                        placeholder="ค้นหารหัสโครงการ ชื่อโครงการ หรือรายการเงินเหลือจ่าย...">
+
+                    <button
+                        type="submit"
+                        class="btn-view">
+                        ค้นหา
+                    </button>
+
+                    <?php if ($search !== ''): ?>
+
+                        <a
+                            href="index.php?page=residual"
+                            class="btn-view"
+                            style="text-decoration:none;">
+                            ล้างค้นหา
+                        </a>
+
+                    <?php endif; ?>
+
+                </form>
 
                 <span class="group-count">
                     <?= number_format($totalResidualBudgets) ?> รายการ
                 </span>
 
-                <a href="index.php?page=insertresidual" class="btn-save">
+                <a
+                    href="index.php?page=insertresidual"
+                    class="btn-save">
                     + เพิ่มเงินเหลือจ่าย
                 </a>
 
@@ -151,8 +249,24 @@ $paginationUrl = static function ($page) use ($paginationParams) {
         </div>
 
 
+        <!-- ข้อมูลผลการค้นหา -->
+        <?php if ($search !== ''): ?>
+
+            <div class="panel-sub" style="padding: 0 20px 12px;">
+
+                ผลการค้นหา:
+
+                <strong><?= $e($search) ?></strong>
+
+                พบ <?= number_format($totalResidualBudgets) ?> รายการ
+
+            </div>
+
+        <?php endif; ?>
+
+
         <!-- ========================================
-             08. ตารางแสดงข้อมูลเงินเหลือจ่าย
+             10. ตารางเงินเหลือจ่าย
         ======================================== -->
 
         <div class="table-responsive">
@@ -177,75 +291,54 @@ $paginationUrl = static function ($page) use ($paginationParams) {
 
                 <tbody>
 
-                    <?php if ($residualBudgets): ?>
+                    <?php if (!empty($residualBudgets)): ?>
 
                         <?php foreach ($residualBudgets as $index => $residual): ?>
 
                             <tr>
 
-                                <!-- ลำดับ -->
                                 <td>
                                     <?= $offset + $index + 1 ?>
                                 </td>
 
-
-                                <!-- ปีที่เกิดเงินเหลือจ่าย -->
                                 <td>
                                     <span class="group-id">
-                                        <?= htmlspecialchars($residual['surplus_fiscal_year'] ?? '-') ?>
+                                        <?= $e($residual['surplus_fiscal_year']) ?>
                                     </span>
                                 </td>
 
-
-                                <!-- รหัสโครงการต้นทาง -->
                                 <td>
-                                    <?= htmlspecialchars($residual['project_id'] ?? '-') ?>
+                                    <?= $e($residual['project_id']) ?>
                                 </td>
 
-
-                                <!-- ชื่อโครงการต้นทาง -->
                                 <td>
-                                    <?= htmlspecialchars($residual['project_name'] ?? '-') ?>
+                                    <?= $e($residual['project_name'] ?? '-') ?>
                                 </td>
 
-
-                                <!-- รายการที่ขอใช้เงินเหลือจ่าย -->
                                 <td>
-                                    <?= htmlspecialchars($residual['requested_item'] ?? '-') ?>
+                                    <?= $e($residual['requested_item']) ?>
                                 </td>
 
-
-                                <!-- งบประมาณคงเหลือ -->
                                 <td>
                                     <?= number_format((float)$residual['remaining_budget'], 2) ?>
                                 </td>
 
-
-                                <!-- ผลการเบิกจ่ายจากงบคงเหลือ -->
                                 <td>
                                     <?= number_format((float)$residual['disbursement_from_balance'], 2) ?>
                                 </td>
 
-
-                                <!-- เหตุผลความจำเป็น -->
                                 <td>
-                                    <?= htmlspecialchars($residual['justification_reason'] ?? '-') ?>
+                                    <?= $e($residual['justification_reason']) ?>
                                 </td>
 
-
-                                <!-- แหล่งงบประมาณต้นทาง -->
                                 <td>
-                                    <?= htmlspecialchars($residual['budget_source'] ?? '-') ?>
+                                    <?= $e($residual['budget_source']) ?>
                                 </td>
 
-
-                                <!-- หมายเหตุ -->
                                 <td>
-                                    <?= htmlspecialchars($residual['notes'] ?? '-') ?>
+                                    <?= $e($residual['notes']) ?>
                                 </td>
 
-
-                                <!-- จัดการ -->
                                 <td>
 
                                     <a
@@ -262,9 +355,11 @@ $paginationUrl = static function ($page) use ($paginationParams) {
                                         <input
                                             type="hidden"
                                             name="residual_id"
-                                            value="<?= htmlspecialchars($residual['residual_id']) ?>">
+                                            value="<?= $e($residual['residual_id']) ?>">
 
-                                        <button type="submit" class="btn-delete">
+                                        <button
+                                            type="submit"
+                                            class="btn-delete">
                                             ลบ
                                         </button>
 
@@ -278,10 +373,15 @@ $paginationUrl = static function ($page) use ($paginationParams) {
 
                     <?php else: ?>
 
-                        <!-- ไม่มีข้อมูล -->
                         <tr>
                             <td colspan="11" class="empty-data">
-                                ยังไม่มีข้อมูลเงินเหลือจ่าย
+
+                                <?php if ($search !== ''): ?>
+                                    ไม่พบข้อมูลที่ตรงกับคำค้นหา
+                                <?php else: ?>
+                                    ยังไม่มีข้อมูลเงินเหลือจ่าย
+                                <?php endif; ?>
+
                             </td>
                         </tr>
 
@@ -292,6 +392,39 @@ $paginationUrl = static function ($page) use ($paginationParams) {
             </table>
 
         </div>
+
+
+        <!-- ========================================
+             11. Pagination
+        ======================================== -->
+
+        <?php if ($totalPages > 1): ?>
+
+            <div class="pagination">
+
+                <?php if ($currentPage > 1): ?>
+
+                    <a href="index.php?page=residual&p=<?= $currentPage - 1 ?>&search=<?= urlencode($search) ?>">
+                        ก่อนหน้า
+                    </a>
+
+                <?php endif; ?>
+
+                <span>
+                    หน้า <?= $currentPage ?> / <?= $totalPages ?>
+                </span>
+
+                <?php if ($currentPage < $totalPages): ?>
+
+                    <a href="index.php?page=residual&p=<?= $currentPage + 1 ?>&search=<?= urlencode($search) ?>">
+                        ถัดไป
+                    </a>
+
+                <?php endif; ?>
+
+            </div>
+
+        <?php endif; ?>
 
     </div>
 

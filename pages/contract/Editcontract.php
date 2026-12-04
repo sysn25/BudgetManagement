@@ -1,3 +1,4 @@
+
 <?php
 
 /**
@@ -44,13 +45,16 @@ if (!$contract) {
 
 
 // ========================================
-// 04. ดึงข้อมูลโครงการสำหรับ Dropdown
+// 04. ดึงข้อมูลโครงการพร้อมปีงบประมาณ
 // ========================================
 
 $stmt = $conn->prepare("
-    SELECT project_id, project_name
+    SELECT
+        project_id,
+        project_name,
+        fiscal_year
     FROM projects
-    ORDER BY project_name ASC
+    ORDER BY fiscal_year DESC, project_name ASC
 ");
 
 $stmt->execute();
@@ -59,11 +63,45 @@ $projects = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 
 // ========================================
-// 05. ดึงข้อมูลบริษัทสำหรับ Dropdown
+// 05. ดึงปีงบประมาณทั้งหมด
 // ========================================
 
 $stmt = $conn->prepare("
-    SELECT company_id, company_name
+    SELECT DISTINCT fiscal_year
+    FROM projects
+    WHERE fiscal_year IS NOT NULL
+    ORDER BY fiscal_year DESC
+");
+
+$stmt->execute();
+
+$fiscalYears = $stmt->fetchAll(PDO::FETCH_COLUMN);
+
+
+// ========================================
+// 06. หาปีงบประมาณของโครงการเดิม
+// ========================================
+
+$selectedProjectYear = '';
+
+foreach ($projects as $project) {
+
+    if ($project['project_id'] == $contract['project_id']) {
+
+        $selectedProjectYear = $project['fiscal_year'];
+        break;
+    }
+}
+
+
+// ========================================
+// 07. ดึงข้อมูลบริษัทสำหรับ Dropdown
+// ========================================
+
+$stmt = $conn->prepare("
+    SELECT
+        company_id,
+        company_name
     FROM companies
     ORDER BY company_name ASC
 ");
@@ -75,7 +113,7 @@ $companies = $stmt->fetchAll(PDO::FETCH_ASSOC);
 ?>
 
 <!-- ========================================
-     06. Page Header
+     08. Page Header
 ======================================== -->
 
 <section class="group-page">
@@ -95,7 +133,7 @@ $companies = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 
     <!-- ========================================
-         07. Contract Form Card
+         09. Contract Form Card
     ======================================== -->
 
     <div class="card group-form-card">
@@ -111,7 +149,7 @@ $companies = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 
         <!-- ========================================
-             08. Contract Form
+             10. Contract Form
         ======================================== -->
 
         <form action="actions/contract/update.php" method="POST">
@@ -126,40 +164,80 @@ $companies = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
                 <!-- เลขที่สัญญา -->
                 <div class="form-group">
+
                     <label>เลขที่สัญญา</label>
 
                     <input
                         type="text"
                         value="<?= htmlspecialchars($contract['contract_no']) ?>"
                         disabled>
+
                 </div>
 
 
-                <!-- โครงการ -->
+                <!-- ปีงบประมาณของโครงการ -->
                 <div class="form-group">
-                    <label>โครงการ</label>
 
-                    <select name="project_id" required>
-                        <option value="">-- เลือกโครงการ --</option>
+                    <label>ปีงบประมาณของโครงการ</label>
 
-                        <?php foreach ($projects as $project): ?>
+                    <select
+                        id="filter_fiscal_year"
+                        required>
+
+                        <option value="">-- เลือกปีงบประมาณ --</option>
+
+                        <?php foreach ($fiscalYears as $year): ?>
 
                             <option
-                                value="<?= htmlspecialchars($project['project_id']) ?>"
-                                <?= $contract['project_id'] == $project['project_id'] ? 'selected' : '' ?>>
+                                value="<?= htmlspecialchars($year) ?>"
+                                <?= (string)$selectedProjectYear === (string)$year ? 'selected' : '' ?>>
 
-                                <?= htmlspecialchars($project['project_id'] . ' - ' . $project['project_name']) ?>
+                                <?= htmlspecialchars($year) ?>
 
                             </option>
 
                         <?php endforeach; ?>
 
                     </select>
+
+                </div>
+
+
+                <!-- โครงการ -->
+                <div class="form-group">
+
+                    <label>โครงการ</label>
+
+                    <select
+                        name="project_id"
+                        id="project_id"
+                        required>
+
+                        <option value="">-- เลือกโครงการ --</option>
+
+                        <?php foreach ($projects as $project): ?>
+
+                            <option
+                                value="<?= htmlspecialchars($project['project_id']) ?>"
+                                data-year="<?= htmlspecialchars($project['fiscal_year'] ?? '') ?>"
+                                <?= $contract['project_id'] == $project['project_id'] ? 'selected' : '' ?>>
+
+                                <?= htmlspecialchars(
+                                    $project['project_id'] . ' - ' . $project['project_name']
+                                ) ?>
+
+                            </option>
+
+                        <?php endforeach; ?>
+
+                    </select>
+
                 </div>
 
 
                 <!-- รอบการทำสัญญา -->
                 <div class="form-group">
+
                     <label>ทำสัญญารอบที่</label>
 
                     <input
@@ -168,14 +246,17 @@ $companies = $stmt->fetchAll(PDO::FETCH_ASSOC);
                         min="1"
                         required
                         value="<?= htmlspecialchars($contract['contract_round']) ?>">
+
                 </div>
 
 
                 <!-- บริษัท -->
                 <div class="form-group">
+
                     <label>ผู้รับจ้าง / คู่สัญญา</label>
 
                     <select name="company_id" required>
+
                         <option value="">-- เลือกบริษัท --</option>
 
                         <?php foreach ($companies as $company): ?>
@@ -191,11 +272,13 @@ $companies = $stmt->fetchAll(PDO::FETCH_ASSOC);
                         <?php endforeach; ?>
 
                     </select>
+
                 </div>
 
 
                 <!-- วงเงินตามสัญญา -->
                 <div class="form-group">
+
                     <label>วงเงินตามสัญญา</label>
 
                     <input
@@ -205,44 +288,52 @@ $companies = $stmt->fetchAll(PDO::FETCH_ASSOC);
                         min="0"
                         required
                         value="<?= htmlspecialchars($contract['contract_amount']) ?>">
+
                 </div>
 
 
                 <!-- วันลงนามสัญญา -->
                 <div class="form-group">
+
                     <label>วันลงนามสัญญา</label>
 
                     <input
                         type="date"
                         name="signed_date"
                         value="<?= htmlspecialchars($contract['signed_date'] ?? '') ?>">
+
                 </div>
 
 
                 <!-- วันที่เริ่มต้นสัญญา -->
                 <div class="form-group">
+
                     <label>วันที่เริ่มต้นสัญญา</label>
 
                     <input
                         type="date"
                         name="start_date"
                         value="<?= htmlspecialchars($contract['start_date'] ?? '') ?>">
+
                 </div>
 
 
                 <!-- วันที่สิ้นสุดสัญญา -->
                 <div class="form-group">
+
                     <label>วันที่สิ้นสุดสัญญา</label>
 
                     <input
                         type="date"
                         name="end_date"
                         value="<?= htmlspecialchars($contract['end_date'] ?? '') ?>">
+
                 </div>
 
 
                 <!-- ระยะเวลาตามสัญญา -->
                 <div class="form-group">
+
                     <label>ระยะเวลาตามสัญญา</label>
 
                     <input
@@ -250,11 +341,13 @@ $companies = $stmt->fetchAll(PDO::FETCH_ASSOC);
                         name="contract_duration"
                         maxlength="100"
                         value="<?= htmlspecialchars($contract['contract_duration'] ?? '') ?>">
+
                 </div>
 
 
                 <!-- ระยะเวลารับประกัน -->
                 <div class="form-group">
+
                     <label>ระยะเวลารับประกันผลงาน</label>
 
                     <input
@@ -262,11 +355,13 @@ $companies = $stmt->fetchAll(PDO::FETCH_ASSOC);
                         name="warranty_period"
                         maxlength="100"
                         value="<?= htmlspecialchars($contract['warranty_period'] ?? '') ?>">
+
                 </div>
 
 
                 <!-- จำนวนงวดงาน -->
                 <div class="form-group">
+
                     <label>จำนวนงวดงาน / เงิน</label>
 
                     <input
@@ -275,11 +370,13 @@ $companies = $stmt->fetchAll(PDO::FETCH_ASSOC);
                         min="1"
                         required
                         value="<?= htmlspecialchars($contract['payment_phases']) ?>">
+
                 </div>
 
 
                 <!-- งบประมาณคงเหลือ -->
                 <div class="form-group">
+
                     <label>งบคงเหลือหลังลงนามสัญญา</label>
 
                     <input
@@ -288,21 +385,24 @@ $companies = $stmt->fetchAll(PDO::FETCH_ASSOC);
                         step="0.01"
                         min="0"
                         value="<?= htmlspecialchars($contract['remaining_budget'] ?? '') ?>">
+
                 </div>
 
 
                 <!-- หมายเหตุ -->
                 <div class="form-group">
+
                     <label>หมายเหตุ</label>
 
                     <textarea name="notes"><?= htmlspecialchars($contract['notes'] ?? '') ?></textarea>
+
                 </div>
 
             </div>
 
 
             <!-- ========================================
-                 09. Form Actions
+                 11. Form Actions
             ======================================== -->
 
             <div class="form-actions">
@@ -315,7 +415,9 @@ $companies = $stmt->fetchAll(PDO::FETCH_ASSOC);
                     type="submit"
                     name="update_contract"
                     class="btn-save">
+
                     บันทึกการแก้ไข
+
                 </button>
 
             </div>
@@ -325,3 +427,91 @@ $companies = $stmt->fetchAll(PDO::FETCH_ASSOC);
     </div>
 
 </section>
+
+
+<!-- ========================================
+     12. Filter Projects by Fiscal Year
+======================================== -->
+
+<script>
+
+document.addEventListener('DOMContentLoaded', function () {
+
+    const yearSelect = document.getElementById('filter_fiscal_year');
+    const projectSelect = document.getElementById('project_id');
+
+    // เก็บตัวเลือกโครงการทั้งหมด
+    const allProjectOptions = Array.from(projectSelect.options).slice(1);
+
+    // เก็บ project_id เดิม
+    const originalProjectId = projectSelect.value;
+
+
+    function filterProjects(isInitial = false) {
+
+        const selectedYear = yearSelect.value;
+
+        // ล้างตัวเลือกโครงการเดิม
+        projectSelect.innerHTML = '';
+
+        // เพิ่มตัวเลือกเริ่มต้น
+        const defaultOption = document.createElement('option');
+
+        defaultOption.value = '';
+        defaultOption.textContent = '-- เลือกโครงการ --';
+
+        projectSelect.appendChild(defaultOption);
+
+
+        // กรองโครงการตามปีงบประมาณ
+        const filteredProjects = allProjectOptions.filter(function (option) {
+
+            return option.dataset.year === selectedYear;
+
+        });
+
+
+        // เพิ่มโครงการที่ตรงกับปีที่เลือก
+        filteredProjects.forEach(function (option) {
+
+            projectSelect.appendChild(option.cloneNode(true));
+
+        });
+
+
+        // เลือกโครงการเดิมเมื่อเปิดหน้าแก้ไขครั้งแรก
+        if (isInitial && originalProjectId !== '') {
+
+            projectSelect.value = originalProjectId;
+
+        } else {
+
+            projectSelect.value = '';
+
+        }
+
+
+        // หากไม่มีโครงการในปีที่เลือก
+        if (selectedYear === '' || filteredProjects.length === 0) {
+
+            projectSelect.value = '';
+
+        }
+
+    }
+
+
+    // กรองโครงการเมื่อเปิดหน้า
+    filterProjects(true);
+
+
+    // กรองใหม่เมื่อเปลี่ยนปีงบประมาณ
+    yearSelect.addEventListener('change', function () {
+
+        filterProjects(false);
+
+    });
+
+});
+
+</script>
