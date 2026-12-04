@@ -1,16 +1,114 @@
 <?php
 
+/**
+ * Project Group List
+ *
+ * ตัวแปรจาก layout.php
+ *
+ * @var PDO $conn
+ * @var int $perPage
+ * @var int $currentPage
+ * @var int $offset
+ */
+
+
 // ========================================
-// 01. ดึงข้อมูลกลุ่มโครงการ
+// 01. กำหนดค่าระบบค้นหา
 // ========================================
 
-$stmt = $conn->prepare("
+$search = trim($_GET['search'] ?? '');
+
+
+// ========================================
+// 02. กำหนดเงื่อนไข SQL
+// ========================================
+
+$whereSQL = '';
+$params = [];
+
+if ($search !== '') {
+
+    $whereSQL = "
+        WHERE
+            project_group_id LIKE :project_group_id
+            OR project_group_name LIKE :project_group_name
+    ";
+
+    $keyword = '%' . $search . '%';
+
+    $params = [
+        ':project_group_id'   => $keyword,
+        ':project_group_name' => $keyword
+    ];
+}
+
+
+// ========================================
+// 03. นับจำนวนกลุ่มโครงการ
+// ========================================
+
+$countSQL = "
+    SELECT COUNT(*)
+    FROM group_project
+    $whereSQL
+";
+
+$countStmt = $conn->prepare($countSQL);
+
+foreach ($params as $key => $value) {
+    $countStmt->bindValue($key, $value, PDO::PARAM_STR);
+}
+
+$countStmt->execute();
+
+$totalItems = (int) $countStmt->fetchColumn();
+
+
+// ========================================
+// 04. กำหนด Pagination
+// ========================================
+
+$perPage = max(1, (int)($perPage ?? 10));
+$currentPage = max(1, (int)($currentPage ?? 1));
+
+// ตรวจสอบหน้าปัจจุบันไม่ให้เกินจำนวนหน้าที่มี
+$totalPages = (int) ceil($totalItems / $perPage);
+
+if ($totalPages > 0 && $currentPage > $totalPages) {
+    $currentPage = $totalPages;
+}
+
+if ($totalPages === 0) {
+    $currentPage = 1;
+}
+
+$offset = ($currentPage - 1) * $perPage;
+
+
+// ========================================
+// 05. ดึงข้อมูลกลุ่มโครงการ
+// ========================================
+
+$sql = "
     SELECT
         project_group_id,
         project_group_name
     FROM group_project
+    $whereSQL
     ORDER BY project_group_id ASC
-");
+    LIMIT :limit OFFSET :offset
+";
+
+$stmt = $conn->prepare($sql);
+
+// Bind ค่าค้นหา
+foreach ($params as $key => $value) {
+    $stmt->bindValue($key, $value, PDO::PARAM_STR);
+}
+
+// Bind Pagination
+$stmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
+$stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
 
 $stmt->execute();
 
@@ -18,21 +116,27 @@ $groups = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 
 // ========================================
-// 02. นับจำนวนกลุ่มโครงการ
+// 06. ฟังก์ชันป้องกัน HTML Injection
 // ========================================
 
-$totalGroups = count($groups);
+$e = static function ($value) {
+    return htmlspecialchars(
+        (string)($value ?? ''),
+        ENT_QUOTES,
+        'UTF-8'
+    );
+};
 
 ?>
 
-<!-- ========================================
-     03. ส่วนแสดงผลหน้าจัดการกลุ่มโครงการ
-======================================== -->
-
 <section class="group-page">
 
-    <!-- Page Header -->
+    <!-- ========================================
+         07. Page Header
+    ======================================== -->
+
     <div class="page-header">
+
         <div>
             <h2>จัดการกลุ่มโครงการ</h2>
             <p>จัดการข้อมูลพื้นฐานของกลุ่มโครงการในระบบ</p>
@@ -41,54 +145,57 @@ $totalGroups = count($groups);
         <div class="page-breadcrumb">
             ข้อมูลพื้นฐาน / กลุ่มโครงการ
         </div>
+
     </div>
 
 
     <!-- ========================================
-         04. สรุปจำนวนกลุ่มโครงการ
+         08. สรุปจำนวนกลุ่มโครงการ
     ======================================== -->
 
     <div class="card group-summary">
 
         <div>
+
             <div class="summary-label">
                 กลุ่มโครงการทั้งหมด
             </div>
 
             <div class="summary-value">
-                <?= $totalGroups ?>
+                <?= number_format($totalItems) ?>
                 <small>กลุ่ม</small>
-
-                <!-- <span class="summary-icon">▤</span> -->
             </div>
 
             <div class="summary-foot">
                 จำนวนข้อมูลกลุ่มโครงการในระบบ
             </div>
+
         </div>
 
     </div>
 
 
     <!-- ========================================
-         05. ฟอร์มเพิ่มกลุ่มโครงการ
+         09. ฟอร์มเพิ่มกลุ่มโครงการ
     ======================================== -->
 
     <div class="card group-form-card">
 
         <div class="section-heading">
+
             <div>
                 <h3>เพิ่มกลุ่มโครงการ</h3>
                 <p>กรอกรหัสและชื่อกลุ่มโครงการเพื่อเพิ่มข้อมูล</p>
             </div>
+
         </div>
 
         <form action="actions/project-group/insert.php" method="POST">
 
             <div class="form-grid">
 
-                <!-- รหัสกลุ่มโครงการ -->
                 <div class="form-group">
+
                     <label>รหัสกลุ่มโครงการ</label>
 
                     <input
@@ -97,10 +204,11 @@ $totalGroups = count($groups);
                         maxlength="50"
                         placeholder="เช่น GP001"
                         required>
+
                 </div>
 
-                <!-- ชื่อกลุ่มโครงการ -->
                 <div class="form-group">
+
                     <label>ชื่อกลุ่มโครงการ</label>
 
                     <input
@@ -109,19 +217,23 @@ $totalGroups = count($groups);
                         maxlength="255"
                         placeholder="กรอกชื่อกลุ่มโครงการ"
                         required>
+
                 </div>
 
             </div>
 
-
-            <!-- Form Actions -->
             <div class="form-actions">
 
-                <button type="reset" class="btn-reset">
+                <button
+                    type="reset"
+                    class="btn-reset">
                     ล้างข้อมูล
                 </button>
 
-                <button type="submit" name="save_group" class="btn-save">
+                <button
+                    type="submit"
+                    name="save_group"
+                    class="btn-save">
                     + เพิ่มกลุ่มโครงการ
                 </button>
 
@@ -133,63 +245,142 @@ $totalGroups = count($groups);
 
 
     <!-- ========================================
-         06. ตารางรายการกลุ่มโครงการ
+         10. ตารางรายการกลุ่มโครงการ
     ======================================== -->
 
-    <div class="card group-table-card">
+    <div class="card table-panel group-page">
 
-        <div class="section-heading">
+        <!-- Panel Header -->
+
+        <div class="panel-head">
+
             <div>
-                <h3>รายการกลุ่มโครงการ</h3>
-                <p>ข้อมูลกลุ่มโครงการที่บันทึกไว้ในระบบ</p>
+                <div class="panel-title">
+                    รายการกลุ่มโครงการ
+                </div>
+
+                <div class="panel-sub">
+                    ข้อมูลกลุ่มโครงการที่บันทึกไว้ในระบบ
+                </div>
             </div>
 
-            <span class="group-count">
-                <?= $totalGroups ?> รายการ
-            </span>
+
+            <!-- Search -->
+
+            <div class="table-tools">
+
+                <form
+                    action="index.php"
+                    method="GET"
+                    class="search-box">
+
+                    <input
+                        type="hidden"
+                        name="page"
+                        value="<?= $e($_GET['page'] ?? 'projectgroup') ?>">
+
+                    <input
+                        type="text"
+                        name="search"
+                        class="search"
+                        placeholder="ค้นหารหัสหรือชื่อกลุ่มโครงการ..."
+                        value="<?= $e($search) ?>">
+
+                    <button
+                        type="submit"
+                        class="btn-view">
+                        ค้นหา
+                    </button>
+
+                </form>
+
+
+                <?php if ($search !== ''): ?>
+
+                    <a
+                        href="index.php?page=<?= urlencode($_GET['page'] ?? 'projectgroup') ?>"
+                        class="btn-view" style="text-decoration:none;">
+                        ล้างค้นหา
+                    </a>
+
+                <?php endif; ?>
+
+
+                <span class="group-count">
+                    <?= number_format($totalItems) ?> รายการ
+                </span>
+
+            </div>
+
         </div>
 
-        <div class="table-responsive">
+
+        <!-- Search Result -->
+
+        <?php if ($search !== ''): ?>
+
+            <div class="panel-sub" style="margin-bottom: 12px;">
+
+                ผลการค้นหา:
+                <strong><?= $e($search) ?></strong>
+
+                พบ <?= number_format($totalItems) ?> รายการ
+
+            </div>
+
+        <?php endif; ?>
+
+
+        <!-- Data Table -->
+
+        <div class="table-wrap">
 
             <table class="group-table">
 
-                <!-- Table Header -->
                 <thead>
+
                     <tr>
                         <th width="70">ลำดับ</th>
                         <th>รหัสกลุ่มโครงการ</th>
                         <th>ชื่อกลุ่มโครงการ</th>
                         <th width="150">จัดการ</th>
                     </tr>
+
                 </thead>
 
-                <!-- Table Body -->
                 <tbody>
 
-                    <?php if ($groups): ?>
+                    <?php if (!empty($groups)): ?>
 
                         <?php foreach ($groups as $index => $group): ?>
 
                             <tr>
 
                                 <!-- ลำดับ -->
+
                                 <td>
-                                    <?= $index + 1 ?>
+                                    <?= $offset + $index + 1 ?>
                                 </td>
 
+
                                 <!-- รหัสกลุ่มโครงการ -->
+
                                 <td>
                                     <span class="group-id">
-                                        <?= htmlspecialchars($group['project_group_id']) ?>
+                                        <?= $e($group['project_group_id']) ?>
                                     </span>
                                 </td>
 
+
                                 <!-- ชื่อกลุ่มโครงการ -->
+
                                 <td>
-                                    <?= htmlspecialchars($group['project_group_name']) ?>
+                                    <?= $e($group['project_group_name']) ?>
                                 </td>
 
+
                                 <!-- จัดการข้อมูล -->
+
                                 <td>
 
                                     <a
@@ -206,9 +397,11 @@ $totalGroups = count($groups);
                                         <input
                                             type="hidden"
                                             name="project_group_id"
-                                            value="<?= htmlspecialchars($group['project_group_id']) ?>">
+                                            value="<?= $e($group['project_group_id']) ?>">
 
-                                        <button type="submit" class="btn-delete">
+                                        <button
+                                            type="submit"
+                                            class="btn-delete">
                                             ลบ
                                         </button>
 
@@ -222,11 +415,22 @@ $totalGroups = count($groups);
 
                     <?php else: ?>
 
-                        <!-- Empty Data -->
                         <tr>
+
                             <td colspan="4" class="empty-data">
-                                ยังไม่มีข้อมูลกลุ่มโครงการ
+
+                                <?php if ($search !== ''): ?>
+
+                                    ไม่พบข้อมูลกลุ่มโครงการที่ค้นหา
+
+                                <?php else: ?>
+
+                                    ยังไม่มีข้อมูลกลุ่มโครงการ
+
+                                <?php endif; ?>
+
                             </td>
+
                         </tr>
 
                     <?php endif; ?>

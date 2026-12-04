@@ -180,11 +180,9 @@ $quarters = $stmt->fetchAll(PDO::FETCH_ASSOC);
                     <label>เดือนที่เบิกจ่าย</label>
 
                     <input
-                        type="number"
+                        type="text"
                         name="month"
-                        min="1"
-                        max="12"
-                        placeholder="1 - 12">
+                        placeholder="เช่น ตุลาคม">
 
                 </div>
 

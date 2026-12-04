@@ -1,38 +1,130 @@
 <?php
 
+/**
+ * Budget Type List
+ *
+ * ตัวแปรจาก layout.php
+ *
+ * @var PDO $conn
+ * @var int $perPage
+ * @var int $currentPage
+ * @var int $offset
+ */
+
+
 // ========================================
-// 01. ดึงข้อมูลประเภทงบประมาณ
+// 01. กำหนดค่าระบบค้นหา
 // ========================================
 
-$stmt = $conn->prepare("
+$search = trim($_GET['search'] ?? '');
+
+
+// ========================================
+// 02. กำหนดเงื่อนไข SQL
+// ========================================
+
+$whereSQL = '';
+$params = [];
+
+if ($search !== '') {
+
+    $whereSQL = "
+        WHERE
+            budget_type LIKE :budget_type
+            OR budget_name LIKE :budget_name
+    ";
+
+    $keyword = '%' . $search . '%';
+
+    $params = [
+        ':budget_type' => $keyword,
+        ':budget_name' => $keyword
+    ];
+}
+
+
+// ========================================
+// 03. นับจำนวนข้อมูลทั้งหมด
+// ========================================
+
+$countSQL = "
+    SELECT COUNT(*)
+    FROM budget_types
+    $whereSQL
+";
+
+$countStmt = $conn->prepare($countSQL);
+
+foreach ($params as $key => $value) {
+    $countStmt->bindValue($key, $value, PDO::PARAM_STR);
+}
+
+$countStmt->execute();
+
+$totalItems = (int) $countStmt->fetchColumn();
+
+
+// ========================================
+// 04. กำหนด Pagination
+// ========================================
+
+$perPage = max(1, (int)($perPage ?? 10));
+$currentPage = max(1, (int)($currentPage ?? 1));
+$offset = max(0, (int)($offset ?? 0));
+
+
+// ========================================
+// 05. ดึงข้อมูลประเภทงบประมาณ
+// ========================================
+
+$sql = "
     SELECT
         budget_type,
         budget_name
     FROM budget_types
+    $whereSQL
     ORDER BY budget_type ASC
-");
+    LIMIT :limit OFFSET :offset
+";
+
+$stmt = $conn->prepare($sql);
+
+// Bind ค่าค้นหา
+foreach ($params as $key => $value) {
+    $stmt->bindValue($key, $value, PDO::PARAM_STR);
+}
+
+// Bind Pagination
+$stmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
+$stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
 
 $stmt->execute();
 
-$budget = $stmt->fetchAll(PDO::FETCH_ASSOC);
+$budgetTypes = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 
 // ========================================
-// 02. นับจำนวนประเภทงบประมาณ
+// 06. ฟังก์ชันป้องกัน HTML Injection
 // ========================================
 
-$totalbudget = count($budget);
+$e = static function ($value) {
+    return htmlspecialchars(
+        (string)($value ?? ''),
+        ENT_QUOTES,
+        'UTF-8'
+    );
+};
 
 ?>
 
-<!-- ========================================
-     03. ส่วนแสดงผลหน้าจัดการประเภทงบประมาณ
-======================================== -->
-
 <section class="group-page">
 
-    <!-- Page Header -->
+    <!-- ========================================
+         07. Page Header
+    ======================================== -->
+
     <div class="page-header">
+
         <div>
             <h2>จัดการประเภทงบประมาณ</h2>
             <p>จัดการข้อมูลพื้นฐานของประเภทงบประมาณในระบบ</p>
@@ -41,28 +133,31 @@ $totalbudget = count($budget);
         <div class="page-breadcrumb">
             ข้อมูลพื้นฐาน / ประเภทงบประมาณ
         </div>
+
     </div>
 
 
     <!-- ========================================
-         04. ฟอร์มเพิ่มประเภทงบประมาณ
+         08. Add Budget Type Form
     ======================================== -->
 
     <div class="card group-form-card">
 
         <div class="section-heading">
+
             <div>
                 <h3>เพิ่มประเภทงบประมาณ</h3>
                 <p>กรอกรหัสและประเภทงบประมาณเพื่อเพิ่มข้อมูล</p>
             </div>
+
         </div>
 
         <form action="actions/budget-type/insert.php" method="POST">
 
             <div class="form-grid">
 
-                <!-- รหัสประเภทงบประมาณ -->
                 <div class="form-group">
+
                     <label>รหัสประเภทงบประมาณ</label>
 
                     <input
@@ -71,10 +166,11 @@ $totalbudget = count($budget);
                         maxlength="50"
                         placeholder="เช่น GP001"
                         required>
+
                 </div>
 
-                <!-- ชื่อประเภทงบประมาณ -->
                 <div class="form-group">
+
                     <label>ชื่อประเภทงบประมาณ</label>
 
                     <input
@@ -83,19 +179,23 @@ $totalbudget = count($budget);
                         maxlength="255"
                         placeholder="กรอกชื่อประเภทงบประมาณ"
                         required>
+
                 </div>
 
             </div>
 
-
-            <!-- Form Actions -->
             <div class="form-actions">
 
-                <button type="reset" class="btn-reset">
+                <button
+                    type="reset"
+                    class="btn-reset">
                     ล้างข้อมูล
                 </button>
 
-                <button type="submit" name="save_budgettype" class="btn-save">
+                <button
+                    type="submit"
+                    name="save_budgettype"
+                    class="btn-save">
                     + เพิ่มประเภทงบประมาณ
                 </button>
 
@@ -107,67 +207,146 @@ $totalbudget = count($budget);
 
 
     <!-- ========================================
-         05. ตารางรายการประเภทงบประมาณ
+         09. Budget Type Table
     ======================================== -->
 
-    <div class="card group-table-card">
+    <div class="card table-panel group-page">
 
-        <div class="section-heading">
+        <!-- Panel Header -->
+
+        <div class="panel-head">
+
             <div>
-                <h3>รายการประเภทงบประมาณ</h3>
-                <p>ข้อมูลประเภทงบประมาณที่บันทึกไว้ในระบบ</p>
+                <div class="panel-title">
+                    รายการประเภทงบประมาณ
+                </div>
+
+                <div class="panel-sub">
+                    ข้อมูลประเภทงบประมาณที่บันทึกไว้ในระบบ
+                </div>
             </div>
 
-            <span class="group-count">
-                <?= $totalbudget ?> รายการ
-            </span>
+
+            <!-- Search -->
+
+            <div class="table-tools">
+
+                <form
+                    action="index.php"
+                    method="GET"
+                    class="search-box">
+
+                    <input
+                        type="hidden"
+                        name="page"
+                        value="<?= $e($_GET['page'] ?? 'budgettype') ?>">
+
+                    <input
+                        type="text"
+                        name="search"
+                        class="search"
+                        placeholder="ค้นหารหัสหรือชื่อประเภทงบประมาณ..."
+                        value="<?= $e($search) ?>">
+
+                    <button
+                        type="submit"
+                        class="btn-view">
+                        ค้นหา
+                    </button>
+
+                </form>
+
+
+                <?php if ($search !== ''): ?>
+
+                    <a
+                        href="index.php?page=<?= urlencode($_GET['page'] ?? 'budgettype') ?>"
+                        class="btn-view" style="text-decoration:none;">
+                        ล้างค้นหา
+                    </a>
+
+                <?php endif; ?>
+
+
+                <span class="group-count">
+                    <?= number_format($totalItems) ?> รายการ
+                </span>
+
+            </div>
+
         </div>
 
-        <div class="table-responsive">
+
+        <!-- Search Result -->
+
+        <?php if ($search !== ''): ?>
+
+            <div class="panel-sub" style="margin-bottom: 12px;">
+
+                ผลการค้นหา:
+                <strong><?= $e($search) ?></strong>
+
+                พบ <?= number_format($totalItems) ?> รายการ
+
+            </div>
+
+        <?php endif; ?>
+
+
+        <!-- Data Table -->
+
+        <div class="table-wrap">
 
             <table class="group-table">
 
-                <!-- Table Header -->
                 <thead>
+
                     <tr>
                         <th width="70">ลำดับ</th>
                         <th>รหัสประเภทงบประมาณ</th>
                         <th>ชื่อประเภทงบประมาณ</th>
                         <th width="150">จัดการ</th>
                     </tr>
+
                 </thead>
 
-                <!-- Table Body -->
                 <tbody>
 
-                    <?php if ($budget): ?>
+                    <?php if (!empty($budgetTypes)): ?>
 
-                        <?php foreach ($budget as $index => $budget): ?>
+                        <?php foreach ($budgetTypes as $index => $budgetType): ?>
 
                             <tr>
 
                                 <!-- ลำดับ -->
+
                                 <td>
-                                    <?= $index + 1 ?>
+                                    <?= $offset + $index + 1 ?>
                                 </td>
 
+
                                 <!-- รหัสประเภทงบประมาณ -->
+
                                 <td>
                                     <span class="group-id">
-                                        <?= htmlspecialchars($budget['budget_type']) ?>
+                                        <?= $e($budgetType['budget_type']) ?>
                                     </span>
                                 </td>
 
+
                                 <!-- ชื่อประเภทงบประมาณ -->
+
                                 <td>
-                                    <?= htmlspecialchars($budget['budget_name']) ?>
+                                    <?= $e($budgetType['budget_name']) ?>
                                 </td>
 
+
                                 <!-- จัดการข้อมูล -->
+
                                 <td>
 
                                     <a
-                                        href="index.php?page=editbudgettype&id=<?= urlencode($budget['budget_type']) ?>"
+                                        href="index.php?page=editbudgettype&id=<?= urlencode($budgetType['budget_type']) ?>"
                                         class="btn-edit">
                                         แก้ไข
                                     </a>
@@ -180,9 +359,11 @@ $totalbudget = count($budget);
                                         <input
                                             type="hidden"
                                             name="budget_type"
-                                            value="<?= htmlspecialchars($budget['budget_type']) ?>">
+                                            value="<?= $e($budgetType['budget_type']) ?>">
 
-                                        <button type="submit" class="btn-delete">
+                                        <button
+                                            type="submit"
+                                            class="btn-delete">
                                             ลบ
                                         </button>
 
@@ -196,11 +377,22 @@ $totalbudget = count($budget);
 
                     <?php else: ?>
 
-                        <!-- Empty Data -->
                         <tr>
+
                             <td colspan="4" class="empty-data">
-                                ยังไม่มีข้อมูลประเภทงบประมาณ
+
+                                <?php if ($search !== ''): ?>
+
+                                    ไม่พบข้อมูลประเภทงบประมาณที่ค้นหา
+
+                                <?php else: ?>
+
+                                    ยังไม่มีข้อมูลประเภทงบประมาณ
+
+                                <?php endif; ?>
+
                             </td>
+
                         </tr>
 
                     <?php endif; ?>

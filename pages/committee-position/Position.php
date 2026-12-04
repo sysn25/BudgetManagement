@@ -1,41 +1,189 @@
 <?php
 
 /**
- * 01. ดึงข้อมูลตำแหน่งกรรมการ
+ * Committee Position List
+ *
+ * ตัวแปรจาก layout.php
+ *
+ * @var PDO $conn
+ * @var int $perPage
+ * @var int $currentPage
+ * @var int $offset
  */
 
-$stmt = $conn->prepare("
-    SELECT
-        committee_id,
-        committee_name
+
+// ========================================
+// 01. รับค่าค้นหา
+// ========================================
+
+$search = trim($_GET['search'] ?? '');
+
+$search = mb_substr($search, 0, 100);
+
+
+// ========================================
+// 02. สร้างเงื่อนไขค้นหา
+// ========================================
+
+$whereSQL = '';
+
+$params = [];
+
+if ($search !== '') {
+
+    $whereSQL = "
+        WHERE
+            committee_id LIKE :committee_id
+
+            OR committee_name LIKE :committee_name
+    ";
+
+    $keyword = '%' . $search . '%';
+
+    $params = [
+        ':committee_id'   => $keyword,
+        ':committee_name' => $keyword
+    ];
+}
+
+
+// ========================================
+// 03. นับจำนวนตำแหน่งกรรมการ
+// ========================================
+
+$countStmt = $conn->prepare("
+
+    SELECT COUNT(*)
+
     FROM committee_positions
-    ORDER BY committee_id ASC
+
+    $whereSQL
+
 ");
+
+foreach ($params as $key => $value) {
+
+    $countStmt->bindValue(
+        $key,
+        $value,
+        PDO::PARAM_STR
+    );
+}
+
+$countStmt->execute();
+
+$totalItems = (int) $countStmt->fetchColumn();
+
+$totalCommittees = $totalItems;
+
+
+// ========================================
+// 04. Pagination
+// ========================================
+
+// จำนวนรายการต่อหน้า จาก layout.php
+$perPage = max(1, (int)($perPage ?? 10));
+
+// คำนวณจำนวนหน้า
+$totalPages = (int) ceil($totalItems / $perPage);
+
+// ตรวจสอบหน้าปัจจุบัน
+$currentPage = max(1, (int)($_GET['p'] ?? 1));
+
+// ป้องกันหน้าที่เกินจำนวนหน้าทั้งหมด
+if ($totalPages > 0 && $currentPage > $totalPages) {
+
+    $currentPage = $totalPages;
+}
+
+// กรณีไม่มีข้อมูล
+if ($totalPages === 0) {
+
+    $currentPage = 1;
+}
+
+// คำนวณตำแหน่งข้อมูล
+$offset = ($currentPage - 1) * $perPage;
+
+
+// ========================================
+// 05. ดึงข้อมูลตำแหน่งกรรมการ
+// ========================================
+
+$stmt = $conn->prepare("
+
+    SELECT
+
+        committee_id,
+
+        committee_name
+
+    FROM committee_positions
+
+    $whereSQL
+
+    ORDER BY committee_id ASC
+
+    LIMIT :limit OFFSET :offset
+
+");
+
+
+// Bind ค่าค้นหา
+foreach ($params as $key => $value) {
+
+    $stmt->bindValue(
+        $key,
+        $value,
+        PDO::PARAM_STR
+    );
+}
+
+
+// Bind Pagination
+$stmt->bindValue(
+    ':limit',
+    (int)$perPage,
+    PDO::PARAM_INT
+);
+
+$stmt->bindValue(
+    ':offset',
+    (int)$offset,
+    PDO::PARAM_INT
+);
+
 
 $stmt->execute();
 
 $committees = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 
-/**
- * 02. นับจำนวนตำแหน่งกรรมการ
- */
+// ========================================
+// 06. กำหนด Route ปัจจุบัน
+// ========================================
 
-$totalCommittees = count($committees);
+$currentRoute = $_GET['page'] ?? '';
 
 ?>
 
-<section class="group-page">
+<section class="group-page" id="committee-position">
+
 
     <!-- ========================================
-         03. Page Header
+         07. Page Header
     ======================================== -->
 
     <div class="page-header">
 
         <div>
+
             <h2>จัดการตำแหน่งกรรมการ</h2>
-            <p>จัดการข้อมูลพื้นฐานของตำแหน่งกรรมการในระบบ</p>
+
+            <p>
+                จัดการข้อมูลพื้นฐานของตำแหน่งกรรมการในระบบ
+            </p>
+
         </div>
 
         <div class="page-breadcrumb">
@@ -46,7 +194,7 @@ $totalCommittees = count($committees);
 
 
     <!-- ========================================
-         04. Add Committee Form
+         08. Add Committee Form
     ======================================== -->
 
     <div class="card group-form-card">
@@ -54,17 +202,27 @@ $totalCommittees = count($committees);
         <div class="section-heading">
 
             <div>
+
                 <h3>เพิ่มตำแหน่งกรรมการ</h3>
-                <p>กรอกรหัสและชื่อตำแหน่งกรรมการเพื่อเพิ่มข้อมูล</p>
+
+                <p>
+                    กรอกรหัสและชื่อตำแหน่งกรรมการเพื่อเพิ่มข้อมูล
+                </p>
+
             </div>
 
         </div>
 
-        <form action="actions/committee-position/insert.php" method="POST">
+
+        <form
+            action="actions/committee-position/insert.php"
+            method="POST">
 
             <div class="form-grid">
 
+
                 <!-- รหัสตำแหน่งกรรมการ -->
+
                 <div class="form-group">
 
                     <label>รหัสตำแหน่งกรรมการ</label>
@@ -78,7 +236,9 @@ $totalCommittees = count($committees);
 
                 </div>
 
+
                 <!-- ชื่อตำแหน่งกรรมการ -->
+
                 <div class="form-group">
 
                     <label>ชื่อตำแหน่งกรรมการ</label>
@@ -92,12 +252,17 @@ $totalCommittees = count($committees);
 
                 </div>
 
+
             </div>
 
+
             <!-- ปุ่มดำเนินการ -->
+
             <div class="form-actions">
 
-                <button type="reset" class="btn-reset">
+                <button
+                    type="reset"
+                    class="btn-reset">
                     ล้างข้อมูล
                 </button>
 
@@ -116,72 +281,215 @@ $totalCommittees = count($committees);
 
 
     <!-- ========================================
-         05. Committee Table
+         09. Committee Table Panel
     ======================================== -->
 
-    <div class="card group-table-card">
+    <div class="card table-panel group-page">
 
-        <div class="section-heading">
+
+        <!-- Panel Header -->
+
+        <div class="panel-head">
 
             <div>
-                <h3>รายการตำแหน่งกรรมการ</h3>
-                <p>ข้อมูลตำแหน่งกรรมการที่บันทึกไว้ในระบบ</p>
+
+                <div class="panel-title">
+                    รายการตำแหน่งกรรมการ
+                </div>
+
+                <div class="panel-sub">
+                    ข้อมูลตำแหน่งกรรมการที่บันทึกไว้ในระบบ
+                </div>
+
             </div>
 
-            <span class="group-count">
-                <?= $totalCommittees ?> รายการ
-            </span>
+
+            <!-- Table Tools -->
+
+            <div class="table-tools">
+
+
+                <!-- Search Form -->
+
+                <form
+                    method="GET"
+                    action="index.php"
+                    class="search-box">
+
+                    <input
+                        type="hidden"
+                        name="page"
+                        value="<?= htmlspecialchars(
+                                    $currentRoute,
+                                    ENT_QUOTES,
+                                    'UTF-8'
+                                ) ?>">
+
+                    <input
+                        class="search"
+                        type="text"
+                        id="searchInput"
+                        name="search"
+                        value="<?= htmlspecialchars(
+                                    $search,
+                                    ENT_QUOTES,
+                                    'UTF-8'
+                                ) ?>"
+                        placeholder="ค้นหารหัสหรือชื่อตำแหน่งกรรมการ...">
+
+                    <button
+                        type="submit"
+                        class="btn-view">
+                        ค้นหา
+                    </button>
+
+                </form>
+
+
+                <!-- Clear Search -->
+
+                <?php if ($search !== ''): ?>
+
+                    <a
+                        href="index.php?page=<?= urlencode($currentRoute) ?>"
+                        class="btn-view"
+                        style="text-decoration:none;">
+                        ล้างค้นหา
+                    </a>
+
+                <?php endif; ?>
+
+
+                <!-- Total Committees -->
+
+                <span class="group-count">
+
+                    <?= number_format($totalCommittees) ?> รายการ
+
+                </span>
+
+
+            </div>
 
         </div>
 
-        <div class="table-responsive">
 
-            <table class="group-table">
+        <!-- Search Result Information -->
+
+        <?php if ($search !== ''): ?>
+
+            <div class="panel-sub" style="padding: 0 20px 12px;">
+
+                ผลการค้นหา:
+
+                <strong>
+                    <?= htmlspecialchars(
+                        $search,
+                        ENT_QUOTES,
+                        'UTF-8'
+                    ) ?>
+                </strong>
+
+                พบ <?= number_format($totalCommittees) ?> รายการ
+
+            </div>
+
+        <?php endif; ?>
+
+
+        <!-- ========================================
+             10. Committee Table
+        ======================================== -->
+
+        <div class="table-wrap">
+
+            <table>
 
                 <thead>
+
                     <tr>
-                        <th width="70">ลำดับ</th>
+
+                        <th>ลำดับ</th>
+
                         <th>รหัสตำแหน่งกรรมการ</th>
+
                         <th>ชื่อตำแหน่งกรรมการ</th>
-                        <th width="150">จัดการ</th>
+
+                        <th>จัดการ</th>
+
                     </tr>
+
                 </thead>
 
-                <tbody>
 
-                    <?php if ($committees): ?>
+                <tbody id="committeeRows">
+
+
+                    <?php if (!empty($committees)): ?>
+
 
                         <?php foreach ($committees as $index => $committee): ?>
 
+
                             <tr>
 
+
                                 <!-- ลำดับ -->
+
                                 <td>
-                                    <?= $index + 1 ?>
+
+                                    <?= $offset + $index + 1 ?>
+
                                 </td>
 
+
                                 <!-- รหัสตำแหน่งกรรมการ -->
+
                                 <td>
 
                                     <span class="group-id">
-                                        <?= htmlspecialchars($committee['committee_id']) ?>
+
+                                        <?= htmlspecialchars(
+                                            $committee['committee_id'],
+                                            ENT_QUOTES,
+                                            'UTF-8'
+                                        ) ?>
+
                                     </span>
 
                                 </td>
 
+
                                 <!-- ชื่อตำแหน่งกรรมการ -->
-                                <td>
-                                    <?= htmlspecialchars($committee['committee_name']) ?>
+
+                                <td class="project-name">
+
+                                    <?= htmlspecialchars(
+                                        $committee['committee_name'],
+                                        ENT_QUOTES,
+                                        'UTF-8'
+                                    ) ?>
+
                                 </td>
 
-                                <!-- ปุ่มจัดการ -->
+
+                                <!-- จัดการข้อมูล -->
+
                                 <td>
 
+
+                                    <!-- ปุ่มแก้ไข -->
+
                                     <a
-                                        href="index.php?page=editposition&id=<?= urlencode($committee['committee_id']) ?>"
+                                        href="index.php?page=editposition&id=<?= urlencode(
+                                                                                    $committee['committee_id']
+                                                                                ) ?>"
                                         class="btn-edit">
                                         แก้ไข
                                     </a>
+
+
+                                    <!-- ปุ่มลบ -->
 
                                     <form
                                         action="actions/committee-position/delete.php"
@@ -191,36 +499,65 @@ $totalCommittees = count($committees);
                                         <input
                                             type="hidden"
                                             name="committee_id"
-                                            value="<?= htmlspecialchars($committee['committee_id']) ?>">
+                                            value="<?= htmlspecialchars(
+                                                        $committee['committee_id'],
+                                                        ENT_QUOTES,
+                                                        'UTF-8'
+                                                    ) ?>">
 
-                                        <button type="submit" class="btn-delete">
+                                        <button
+                                            type="submit"
+                                            class="btn-delete">
                                             ลบ
                                         </button>
 
                                     </form>
 
+
                                 </td>
+
 
                             </tr>
 
+
                         <?php endforeach; ?>
+
 
                     <?php else: ?>
 
+
                         <!-- กรณีไม่มีข้อมูล -->
+
                         <tr>
-                            <td colspan="4" class="empty-data">
-                                ยังไม่มีข้อมูลตำแหน่งกรรมการ
+
+                            <td
+                                colspan="4"
+                                style="text-align:center; padding:30px;">
+
+                                <?php if ($search !== ''): ?>
+
+                                    ไม่พบข้อมูลที่ตรงกับคำค้นหา
+
+                                <?php else: ?>
+
+                                    ยังไม่มีข้อมูลตำแหน่งกรรมการ
+
+                                <?php endif; ?>
+
                             </td>
+
                         </tr>
 
+
                     <?php endif; ?>
+
 
                 </tbody>
 
             </table>
 
         </div>
+
 
     </div>
 

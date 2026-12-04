@@ -41,6 +41,8 @@ function closeSidebar() {
 
 function toggleDropdown(button) {
 
+    if (!button) return;
+
     const dropdown = button.closest('.nav-dropdown');
 
     if (!dropdown) return;
@@ -105,192 +107,209 @@ window.addEventListener('resize', function () {
 });
 
 
+/* ========================================
+   07. CONFIRM DELETE
+======================================== */
+
 function confirmDelete(event) {
+
     event.preventDefault();
 
-    const form = event.target;
+    const form = event.currentTarget;
+
+    if (typeof Swal === 'undefined') {
+        if (confirm('คุณต้องการลบข้อมูลนี้ใช่หรือไม่')) {
+            form.submit();
+        }
+        return false;
+    }
 
     Swal.fire({
+
         title: 'ยืนยันการลบ?',
+
         text: 'คุณต้องการลบกลุ่มโครงการนี้ใช่หรือไม่',
+
         icon: 'warning',
+
         showCancelButton: true,
+
         confirmButtonColor: '#d33',
+
         cancelButtonColor: '#6c757d',
+
         confirmButtonText: 'ยืนยันการลบ',
+
         cancelButtonText: 'ยกเลิก'
+
     }).then((result) => {
+
         if (result.isConfirmed) {
             form.submit();
         }
+
     });
 
     return false;
+
 }
+
+
+/* ========================================
+   08. ALLOCATION FILTER
+======================================== */
 
 function changeAllocationFilter() {
 
-    const status = document.getElementById('allocationFilter').value;
+    const filter = document.getElementById('allocationFilter');
+
+    if (!filter) return;
+
+    const status = filter.value;
 
     window.location.href =
-        'index.php?page=budgetallocation&allocation=' + status;
+        'index.php?page=budgetallocation&allocation=' +
+        encodeURIComponent(status);
+
 }
 
-// ค้นหาข้อมูลในตารางหน้าปัจจุบัน
+
+/* ========================================
+   09. SEARCH TABLE
+======================================== */
+
 function filterTable() {
 
     const input = document.getElementById('searchInput');
-    const filter = input.value.toLowerCase();
 
     const table = document.getElementById('projectRows');
-    const rows = table.getElementsByTagName('tr');
 
-    for (let i = 0; i < rows.length; i++) {
+    if (!input || !table) return;
 
-        const rowText = rows[i].textContent.toLowerCase();
+    const filter = input.value
+        .trim()
+        .toLocaleLowerCase();
 
-        if (rowText.includes(filter)) {
-            rows[i].style.display = '';
-        } else {
-            rows[i].style.display = 'none';
+    const rows = table.querySelectorAll('tr');
+
+    let visibleCount = 0;
+
+    rows.forEach(function (row) {
+
+        const rowText = row.textContent
+            .toLocaleLowerCase();
+
+        const isMatch = rowText.includes(filter);
+
+        row.style.display = isMatch ? '' : 'none';
+
+        if (isMatch) {
+            visibleCount++;
         }
 
+    });
+
+    // สร้างข้อความเมื่อไม่พบข้อมูล
+    let noResult = document.getElementById('noSearchResult');
+
+    if (!noResult) {
+
+        noResult = document.createElement('div');
+
+        noResult.id = 'noSearchResult';
+
+        noResult.textContent = 'ไม่พบข้อมูลที่ค้นหา';
+
+        noResult.style.textAlign = 'center';
+
+        noResult.style.padding = '20px';
+
+        noResult.style.color = '#888';
+
+        table.parentElement.appendChild(noResult);
+
     }
+
+    noResult.style.display =
+        visibleCount === 0 ? 'block' : 'none';
+
 }
 
-// ค้นหาข้อมูลในตารางโครงการ
-function filterTable() {
 
-    const input = document.getElementById("searchInput");
-    const filter = input.value.toLowerCase();
+/* ========================================
+   10. CONTRACT SELECT
+======================================== */
 
-    const table = document.getElementById("projectRows");
-    const rows = table.getElementsByTagName("tr");
+document.addEventListener('DOMContentLoaded', function () {
 
-    for (let i = 0; i < rows.length; i++) {
+    const contractSelect = document.getElementById('contract_no');
 
-        const rowText = rows[i].textContent.toLowerCase();
+    const projectInput = document.getElementById('project_id');
 
-        if (rowText.includes(filter)) {
-            rows[i].style.display = "";
-        } else {
-            rows[i].style.display = "none";
-        }
+    if (!contractSelect || !projectInput) return;
+
+    function updateProjectId() {
+
+        const selectedOption =
+            contractSelect.options[contractSelect.selectedIndex];
+
+        projectInput.value =
+            selectedOption?.dataset.project || '';
 
     }
-}
 
-// เลือกสัญญาแล้วแสดงรหัสโครงการ
-document.getElementById('contract_no').addEventListener('change', function () {
+    contractSelect.addEventListener('change', updateProjectId);
 
-    const selectedOption = this.options[this.selectedIndex];
-
-    document.getElementById('project_id').value =
-        selectedOption.dataset.project || '';
+    // แสดงรหัสโครงการเมื่อเปิดหน้าแก้ไข
+    updateProjectId();
 
 });
 
-// ประเมินสถานะการส่งมอบตามงวดงาน
-const contractDate = document.querySelector(
-    '[name="contract_disbursement_date"]'
-);
 
-const submissionDate = document.querySelector(
-    '[name="payment_submission_date"]'
-);
+/* ========================================
+   11. CALCULATE SCHEDULE STATUS
+======================================== */
 
-const scheduleStatus = document.getElementById('schedule_status');
-const scheduleValue = document.getElementById('is_on_schedule');
+function calculateScheduleStatus() {
 
-function checkSchedule() {
+    const dueInput = document.getElementById(
+        'contract_disbursement_date'
+    );
 
-    const dueDate = contractDate.value;
-    const actualDate = submissionDate.value;
+    const submissionInput = document.getElementById(
+        'payment_submission_date'
+    );
 
-    // ยังไม่ได้กรอกวันที่กำหนด
-    if (!dueDate) {
-        scheduleStatus.value = 'กรุณาระบุวันที่กำหนดส่งมอบ';
-        scheduleValue.value = '';
+    const statusInput = document.getElementById(
+        'schedule_status'
+    );
+
+    const hiddenStatus = document.getElementById(
+        'is_on_schedule'
+    );
+
+    if (
+        !dueInput ||
+        !submissionInput ||
+        !statusInput ||
+        !hiddenStatus
+    ) {
         return;
     }
 
-    // มีวันที่ส่งเอกสารจริง
-    if (actualDate) {
+    const dueDate = dueInput.value;
 
-        if (actualDate <= dueDate) {
-
-            scheduleStatus.value = 'เป็นไปตามงวดงาน';
-            scheduleValue.value = 'ON_TRACK';
-
-        } else {
-
-            scheduleStatus.value = 'ไม่เป็นไปตามงวดงาน (ล่าช้า)';
-            scheduleValue.value = 'DELAYED';
-
-        }
-
-    } else {
-
-        // ยังไม่ได้ส่งเอกสาร
-        const today = new Date();
-        const due = new Date(dueDate + 'T00:00:00');
-
-        today.setHours(0, 0, 0, 0);
-
-        if (today > due) {
-
-            scheduleStatus.value = 'ไม่เป็นไปตามงวดงาน (เกินกำหนด)';
-            scheduleValue.value = 'DELAYED';
-
-        } else {
-
-            scheduleStatus.value = 'อยู่ระหว่างดำเนินการ';
-            scheduleValue.value = '';
-
-        }
-    }
-}
-
-contractDate.addEventListener('change', checkSchedule);
-submissionDate.addEventListener('change', checkSchedule);
-
-// เลือกสัญญาแล้วแสดงรหัสโครงการ
-document.getElementById('contract_no').addEventListener('change', function () {
-
-    const selectedOption = this.options[this.selectedIndex];
-
-    document.getElementById('project_id').value =
-        selectedOption.dataset.project || '';
-
-});
-
-// คำนวณสถานะงวดงาน
-function calculateScheduleStatus() {
-
-    const dueDate = document.getElementById('contract_disbursement_date').value;
-
-    const submissionDate = document.getElementById('payment_submission_date').value;
-
-    const statusInput = document.getElementById('schedule_status');
-
-    const hiddenStatus = document.getElementById('is_on_schedule');
-
-    const today = new Date();
-
-    const todayString =
-        today.getFullYear() + '-' +
-        String(today.getMonth() + 1).padStart(2, '0') + '-' +
-        String(today.getDate()).padStart(2, '0');
-
+    const submissionDate = submissionInput.value;
 
     // ยังไม่ได้ระบุวันที่กำหนดส่ง
     if (!dueDate) {
 
-        statusInput.value = 'กรุณาระบุวันที่กำหนดและวันที่ส่งเอกสาร';
+        statusInput.value = 'กรุณาระบุวันที่กำหนดส่งมอบ';
 
         hiddenStatus.value = 'PENDING';
 
         return;
+
     }
 
     // มีวันที่ส่งเอกสารจริง
@@ -304,16 +323,24 @@ function calculateScheduleStatus() {
 
         } else {
 
-            statusInput.value = 'ไม่เป็นไปตามงวดงาน';
+            statusInput.value = 'ไม่เป็นไปตามงวดงาน (ล่าช้า)';
 
             hiddenStatus.value = 'DELAYED';
 
         }
 
         return;
+
     }
 
-    // ยังไม่ได้ส่งเอกสารและเลยกำหนดแล้ว
+    // ยังไม่ได้ส่งเอกสาร
+    const today = new Date();
+
+    const todayString =
+        today.getFullYear() + '-' +
+        String(today.getMonth() + 1).padStart(2, '0') + '-' +
+        String(today.getDate()).padStart(2, '0');
+
     if (todayString > dueDate) {
 
         statusInput.value = 'เกินกำหนดส่งมอบ';
@@ -330,13 +357,40 @@ function calculateScheduleStatus() {
 
 }
 
-// เมื่อเปลี่ยนวันที่ให้คำนวณใหม่
-document.getElementById('contract_disbursement_date')
-    .addEventListener('change', calculateScheduleStatus);
 
-document.getElementById('payment_submission_date')
-    .addEventListener('change', calculateScheduleStatus);
+/* ========================================
+   12. SCHEDULE EVENT LISTENERS
+======================================== */
 
+document.addEventListener('DOMContentLoaded', function () {
 
-// คำนวณสถานะเมื่อเปิดหน้าแก้ไข
-calculateScheduleStatus();
+    const dueInput = document.getElementById(
+        'contract_disbursement_date'
+    );
+
+    const submissionInput = document.getElementById(
+        'payment_submission_date'
+    );
+
+    if (dueInput) {
+
+        dueInput.addEventListener(
+            'change',
+            calculateScheduleStatus
+        );
+
+    }
+
+    if (submissionInput) {
+
+        submissionInput.addEventListener(
+            'change',
+            calculateScheduleStatus
+        );
+
+    }
+
+    // คำนวณสถานะเมื่อเปิดหน้าเพิ่มหรือแก้ไข
+    calculateScheduleStatus();
+
+});

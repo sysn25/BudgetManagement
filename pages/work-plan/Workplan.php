@@ -1,38 +1,128 @@
 <?php
 
-/* ========================================
-   01. ดึงข้อมูลแผนงาน
-======================================== */
+/**
+ * Work Plan List
+ *
+ * ตัวแปรจาก layout.php
+ *
+ * @var PDO $conn
+ * @var int $perPage
+ * @var int $currentPage
+ * @var int $offset
+ */
 
-$stmt = $conn->prepare("
+// ========================================
+// 01. กำหนดค่าระบบค้นหา
+// ========================================
+
+$search = trim($_GET['search'] ?? '');
+
+
+// ========================================
+// 02. กำหนดเงื่อนไข SQL
+// ========================================
+
+$whereSQL = '';
+$params = [];
+
+if ($search !== '') {
+
+    $whereSQL = "
+        WHERE
+            plan_id LIKE :plan_id
+            OR plan_name LIKE :plan_name
+    ";
+
+    $keyword = '%' . $search . '%';
+
+    $params = [
+        ':plan_id'   => $keyword,
+        ':plan_name' => $keyword
+    ];
+}
+
+
+// ========================================
+// 03. นับจำนวนข้อมูลทั้งหมด
+// ========================================
+
+$countSQL = "
+    SELECT COUNT(*)
+    FROM work_plans
+    $whereSQL
+";
+
+$countStmt = $conn->prepare($countSQL);
+
+foreach ($params as $key => $value) {
+    $countStmt->bindValue($key, $value, PDO::PARAM_STR);
+}
+
+$countStmt->execute();
+
+$totalItems = (int) $countStmt->fetchColumn();
+
+
+// ========================================
+// 04. กำหนด Pagination
+// ========================================
+
+// ใช้ค่าจาก layout.php
+$perPage = max(1, (int)($perPage ?? 10));
+$currentPage = max(1, (int)($currentPage ?? 1));
+$offset = max(0, (int)($offset ?? 0));
+
+
+// ========================================
+// 05. ดึงข้อมูลแผนงาน
+// ========================================
+
+$sql = "
     SELECT
         plan_id,
         plan_name
     FROM work_plans
+    $whereSQL
     ORDER BY plan_id ASC
-");
+    LIMIT :limit OFFSET :offset
+";
+
+$stmt = $conn->prepare($sql);
+
+// Bind ค่าค้นหา
+foreach ($params as $key => $value) {
+    $stmt->bindValue($key, $value, PDO::PARAM_STR);
+}
+
+// Bind Pagination
+$stmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
+$stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
 
 $stmt->execute();
 
-$work = $stmt->fetchAll(PDO::FETCH_ASSOC);
+$workPlans = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 
-/* ========================================
-   02. นับจำนวนแผนงาน
-======================================== */
+// ========================================
+// 06. เตรียมฟังก์ชันป้องกัน HTML Injection
+// ========================================
 
-$totalWork = count($work);
+$e = static function ($value) {
+    return htmlspecialchars(
+        (string)($value ?? ''),
+        ENT_QUOTES,
+        'UTF-8'
+    );
+};
 
 ?>
 
-
-<!-- ========================================
-     03. Work Plan Page
-======================================== -->
-
 <section class="group-page">
 
-    <!-- Page Header -->
+    <!-- ========================================
+         07. Page Header
+    ======================================== -->
+
     <div class="page-header">
 
         <div>
@@ -48,29 +138,26 @@ $totalWork = count($work);
 
 
     <!-- ========================================
-         04. Add Work Plan Form
+         08. Add Work Plan Form
     ======================================== -->
 
     <div class="card group-form-card">
 
-        <!-- Section Heading -->
         <div class="section-heading">
 
             <div>
                 <h3>เพิ่มแผนงาน</h3>
-                <p>กรอกรหัสและแผนงานเพื่อเพิ่มข้อมูล</p>
+                <p>กรอกรหัสและชื่อแผนงานเพื่อเพิ่มข้อมูล</p>
             </div>
 
         </div>
 
-
-        <!-- Work Plan Form -->
         <form action="actions/work-plan/insert.php" method="POST">
 
             <div class="form-grid">
 
-                <!-- รหัสแผนงาน -->
                 <div class="form-group">
+
                     <label>รหัสแผนงาน</label>
 
                     <input
@@ -79,11 +166,11 @@ $totalWork = count($work);
                         maxlength="50"
                         placeholder="เช่น GP001"
                         required>
+
                 </div>
 
-
-                <!-- ชื่อแผนงาน -->
                 <div class="form-group">
+
                     <label>ชื่อแผนงาน</label>
 
                     <input
@@ -92,12 +179,11 @@ $totalWork = count($work);
                         maxlength="255"
                         placeholder="กรอกชื่อแผนงาน"
                         required>
+
                 </div>
 
             </div>
 
-
-            <!-- Form Actions -->
             <div class="form-actions">
 
                 <button
@@ -121,70 +207,146 @@ $totalWork = count($work);
 
 
     <!-- ========================================
-         05. Work Plan Table
+         09. Work Plan Table
     ======================================== -->
 
-    <div class="card group-table-card">
+    <div class="card table-panel group-page">
 
-        <!-- Section Heading -->
-        <div class="section-heading">
+        <!-- Panel Header -->
+
+        <div class="panel-head">
 
             <div>
-                <h3>รายการแผนงาน</h3>
-                <p>ข้อมูลแผนงานที่บันทึกไว้ในระบบ</p>
+                <div class="panel-title">
+                    รายการแผนงาน
+                </div>
+
+                <div class="panel-sub">
+                    ข้อมูลแผนงานที่บันทึกไว้ในระบบ
+                </div>
             </div>
 
-            <span class="group-count">
-                <?= $totalWork ?> รายการ
-            </span>
+
+            <!-- Search -->
+
+            <div class="table-tools">
+
+                <form
+                    action="index.php"
+                    method="GET"
+                    class="search-box">
+
+                    <input
+                        type="hidden"
+                        name="page"
+                        value="<?= $e($_GET['page'] ?? 'workplan') ?>">
+
+                    <input
+                        type="text"
+                        name="search"
+                        class="search"
+                        placeholder="ค้นหารหัสหรือชื่อแผนงาน..."
+                        value="<?= $e($search) ?>">
+
+                    <button
+                        type="submit"
+                        class="btn-view">
+                        ค้นหา
+                    </button>
+
+                </form>
+
+
+                <?php if ($search !== ''): ?>
+
+                    <a
+                        href="index.php?page=<?= urlencode($_GET['page'] ?? 'workplan') ?>"
+                        class="btn-view" style="text-decoration:none;">
+                        ล้างค้นหา
+                    </a>
+
+                <?php endif; ?>
+
+
+                <span class="group-count">
+                    <?= number_format($totalItems) ?> รายการ
+                </span>
+
+            </div>
 
         </div>
 
 
-        <!-- Work Plan Data Table -->
-        <div class="table-responsive">
+        <!-- Search Result -->
+
+        <?php if ($search !== ''): ?>
+
+            <div class="panel-sub" style="margin-bottom: 12px;">
+
+                ผลการค้นหา:
+                <strong><?= $e($search) ?></strong>
+
+                พบ <?= number_format($totalItems) ?> รายการ
+
+            </div>
+
+        <?php endif; ?>
+
+
+        <!-- Data Table -->
+
+        <div class="table-wrap">
 
             <table class="group-table">
 
                 <thead>
+
                     <tr>
                         <th width="70">ลำดับ</th>
                         <th>รหัสแผนงาน</th>
                         <th>ชื่อแผนงาน</th>
                         <th width="150">จัดการ</th>
                     </tr>
+
                 </thead>
 
                 <tbody>
 
-                    <?php if ($work): ?>
+                    <?php if (!empty($workPlans)): ?>
 
-                        <?php foreach ($work as $index => $work): ?>
+                        <?php foreach ($workPlans as $index => $workPlan): ?>
 
                             <tr>
 
                                 <!-- ลำดับ -->
+
                                 <td>
-                                    <?= $index + 1 ?>
+                                    <?= $offset + $index + 1 ?>
                                 </td>
 
+
                                 <!-- รหัสแผนงาน -->
+
                                 <td>
                                     <span class="group-id">
-                                        <?= htmlspecialchars($work['plan_id']) ?>
+                                        <?= $e($workPlan['plan_id']) ?>
                                     </span>
                                 </td>
 
+
                                 <!-- ชื่อแผนงาน -->
+
                                 <td>
-                                    <?= htmlspecialchars($work['plan_name']) ?>
+                                    <?= $e($workPlan['plan_name']) ?>
                                 </td>
 
-                                <!-- จัดการข้อมูล -->
+
+                                <!-- จัดการ -->
+
                                 <td>
 
                                     <a
-                                        href="index.php?page=editworkplan&id=<?= urlencode($work['plan_id']) ?>"
+                                        href="index.php?page=editworkplan&id=<?= urlencode($workPlan['plan_id']) ?>"
                                         class="btn-edit">
                                         แก้ไข
                                     </a>
@@ -197,7 +359,7 @@ $totalWork = count($work);
                                         <input
                                             type="hidden"
                                             name="plan_id"
-                                            value="<?= htmlspecialchars($work['plan_id']) ?>">
+                                            value="<?= $e($workPlan['plan_id']) ?>">
 
                                         <button
                                             type="submit"
@@ -215,11 +377,22 @@ $totalWork = count($work);
 
                     <?php else: ?>
 
-                        <!-- กรณีไม่มีข้อมูล -->
                         <tr>
+
                             <td colspan="4" class="empty-data">
-                                ยังไม่มีข้อมูลแผนงาน
+
+                                <?php if ($search !== ''): ?>
+
+                                    ไม่พบข้อมูลแผนงานที่ค้นหา
+
+                                <?php else: ?>
+
+                                    ยังไม่มีข้อมูลแผนงาน
+
+                                <?php endif; ?>
+
                             </td>
+
                         </tr>
 
                     <?php endif; ?>
